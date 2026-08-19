@@ -1,7 +1,11 @@
 <?php
 include 'config.php';
+include 'auth_session.php';
 
-// Check if user is logged in (if auth exists, otherwise public internal tool)
+// Admin only
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    die("Access Denied.");
+}
 
 $host = $host; // from config
 $user = $username; // from config

@@ -2,6 +2,7 @@
 include 'config.php';
 include_once 'auth_session.php';
 if (!has_permission('ledger')) { die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to view or edit the ledger.</div>"); }
+$GLOBALS['screen_preview_mode'] = isset($_GET['print']);
 include 'header.php';
 
 // Auto Print if requested
@@ -136,47 +137,87 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
     @import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
     
     /* body font handled by style.css */
-    .ledger-table { border: 2px solid #000 !important; width: 100%; margin-bottom: 20px; }
-    .ledger-table th { background-color: #6c757d !important; color: #fff !important; border: 1px solid #444 !important; padding: 12px 8px !important; font-size: 15px; text-align: center; }
-    .ledger-table td { border: 1px solid #222 !important; padding: 6px 8px !important; vertical-align: middle; font-size: 14px; }
-    .amt-input { border: none; background: transparent; text-align: center; width: 100%; font-weight: bold; outline: none; }
+    .ledger-table { border: 2px solid #000 !important; width: 100%; margin-bottom: 5px; margin-top: 5px; }
+    .ledger-table th { background-color: #6c757d !important; color: #fff !important; border: 1px solid #444 !important; padding: 6px 4px !important; font-size: 11px; text-align: center; }
+    .ledger-table td { border: 1px solid #222 !important; padding: 3px 4px !important; vertical-align: middle; font-size: 11px; }
+    .amt-input { border: none; background: transparent; text-align: center; width: 100%; font-weight: bold; outline: none; font-size: 11px; }
     .amt-input:focus { background: #fff8e1; }
-    .total-row td { background-color: #f8f9fa !important; border-top: 3px double #000 !important; font-weight: bold; }
-    .grand-total-row td { background-color: #e3f2fd !important; border: 2px solid #000 !important; font-weight: bold; font-size: 1.2em; }
+    .total-row td { background-color: #f8f9fa !important; border-top: 3px double #000 !important; font-weight: bold; font-size: 11px; }
+    .grand-total-row td { background-color: #e3f2fd !important; border: 2px solid #000 !important; font-weight: bold; font-size: 12px; }
     
     .print-only-header { display: none; }
     .print-only { display: none; }
     .page-break { display: none; }
+    .page-counter { display: none; }
+    .signature-row { display: none; }
+    .signature-box { border-top: 1px solid #000; text-align: center; width: 170px; font-size: 10pt; line-height: 1.3; padding-top: 2px; }
+
+    .screen-preview-mode .sidebar,
+    .screen-preview-mode .mobile-toggle,
+    .screen-preview-mode .sidebar-overlay {
+        display: none !important;
+    }
+
+    .screen-preview-mode .content-wrapper {
+        margin-left: 0 !important;
+        width: 100% !important;
+        padding: 10px !important;
+        zoom: 1 !important;
+    }
     
     @media print { 
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         .no-print { display: none !important; } 
         .print-only-header { display: block !important; }
-        .print-only { display: flex !important; }
-        .page-break { display: block !important; page-break-before: always !important; height: 0; margin: 0; }
+        .print-only { display: block !important; }
+        .signature-row { display: flex !important; justify-content: space-between; align-items: flex-end; direction: ltr; gap: 24px; margin-top: 0.8in; page-break-inside: avoid; }
+        .page-break { display: block !important; break-before: page !important; page-break-before: always !important; height: 0; margin: 0 !important; }
         
-        @page { margin: 8mm; size: A4 portrait; }
+        .page-counter { 
+            display: block !important;
+            width: 100% !important;
+            text-align: center !important;
+            font-size: 11pt;
+            font-weight: 700;
+            margin: 3mm 0 0 0 !important;
+            padding: 0 !important;
+            page-break-inside: avoid;
+            direction: ltr !important;
+            unicode-bidi: isolate !important;
+            letter-spacing: 0.3px;
+            font-family: Arial, sans-serif !important;
+        }
+        
+        @page { 
+            size: A4 portrait; 
+        }
+        
         html, body { margin: 0 !important; padding: 0 !important; width: 100% !important; background: #fff !important; font-size: 11pt; }
         .main-wrapper, .content-wrapper, .container, .card { 
             display: block !important; width: 100% !important; max-width: none !important; 
             margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; 
+            background: #fff !important;
         }
-        .table-responsive { overflow: visible !important; display: block !important; width: 100% !important; }
+        .table-responsive { overflow: visible !important; display: block !important; width: 100% !important; margin: 0 !important; background: #fff !important; }
         
-        .report-header { margin-bottom: 20px !important; width: 100% !important; }
-        .ledger-table { width: 100% !important; border: 2.5px solid #000 !important; border-collapse: collapse !important; border-spacing: 0 !important; margin-top: 10px !important; }
-        .ledger-table th, .ledger-table td { border: 1.5px solid #000 !important; padding: 10px 5px !important; font-size: 11pt !important; text-align: center !important; }
-        .ledger-table th { background-color: #f0f0f0 !important; color: #000 !important; font-weight: 900 !important; font-size: 14pt !important; text-transform: uppercase; }
+        .report-header { margin-bottom: 8px !important; width: 100% !important; padding: 8px 8px 5px 58px !important; border-bottom: 1.5px solid #000 !important; position: relative; box-sizing: border-box !important; page-break-inside: avoid !important; break-inside: avoid !important; background: #fff !important; }
+        .report-header img { width: 44px !important; height: 44px !important; right: 4px !important; top: 4px !important; }
+        .report-header h1 { font-size: 16pt !important; margin: 6px 0 0 !important; font-weight: bold !important; line-height: 1.2 !important; }
+        .report-header h3 { font-size: 10.5pt !important; margin: 2px 0 !important; padding: 2px 12px !important; border: 1px solid #000 !important; display: inline-block !important; border-radius: 2px !important; background: #f8f9fa !important; white-space: nowrap !important; }
+        .report-header .header-subtitle-dynamic { font-size: 8.5pt !important; margin-top: 1px !important; padding-top: 1px !important; white-space: nowrap !important; }
+        .ledger-table { width: 100% !important; border: 2px solid #000 !important; border-collapse: collapse !important; border-spacing: 0 !important; margin: 3px 0 !important; page-break-inside: avoid !important; break-inside: avoid !important; }
+        .ledger-table th, .ledger-table td { border: 1px solid #000 !important; padding: 3px 2px !important; font-size: 9pt !important; text-align: center !important; }
+        .ledger-table th { background-color: #f0f0f0 !important; color: #000 !important; font-weight: 900 !important; font-size: 9.5pt !important; text-transform: uppercase; }
         
-        .amt-input { width: 100% !important; border: none !important; background: transparent !important; font-size: 11pt !important; font-weight: bold !important; text-align: center !important; }
-        select, input[type="date"], input[type="text"] { border: none !important; appearance: none !important; background: transparent !important; font-size: 11pt !important; }
+        .amt-input { width: 100% !important; border: none !important; background: transparent !important; font-size: 9pt !important; font-weight: bold !important; text-align: center !important; }
+        select, input[type="date"], input[type="text"] { border: none !important; appearance: none !important; background: transparent !important; font-size: 9pt !important; }
+        .signature-row { page-break-inside: avoid !important; break-inside: avoid !important; direction: ltr !important; margin-bottom: 10mm !important; }
         
         tr.data-row.empty-row { display: none !important; }
-        .grand-total-row td { background-color: #e3f2fd !important; font-size: 12pt !important; border: 2.5px solid #000 !important; }
+        .grand-total-row td { background-color: #e3f2fd !important; font-size: 11pt !important; border: 2.5px solid #000 !important; }
         .print-only { border-top: none !important; }
         
-        /* Zoom to fill A4 better */
-        body { zoom: 1.05; }
+        body { zoom: 1; }
     }
 </style>
 
@@ -211,7 +252,7 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
         <div class="print-only-header">
             <?php get_org_header("آمدن (Income)", "ماہانہ گوشوارہ - " . $selected_month_label); ?>
         </div>
-        <h5 class="mb-2" style="border-right: 5px solid #198754; padding-right: 10px;">آمدن (Income)</h5>
+        <h5 class="mb-1" style="border-right: 5px solid #198754; padding-right: 10px; font-size: 13px; font-weight: bold;">آمدن (Income)</h5>
         <div class="table-responsive">
             <table class="ledger-table" id="income_table">
                 <thead>
@@ -275,10 +316,12 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
             </table>
         </div>
 
-        <div class="d-flex justify-content-between pt-4 pb-2 print-only" style="margin-top: 30px;">
-            <div class="fs-sig" style="width:200px; text-align:center; border-top:2px solid #000; font-weight:bold;">فنانس سیکرٹری (Finance Secretary)<br>Syed Afiat Hussain Shah</div>
-            <div style="width:200px; text-align:center; border-top:2px solid #000; font-weight:bold;">صدر تنظیم (President)<br>Col Kamil Shah ( R )</div>
+        <div class="signature-row print-only" style="page-break-after: avoid;">
+            <div class="signature-box fs-sig">فنانس سیکرٹری<br>Syed Afiat Hussain Shah</div>
+            <div class="signature-box">صدر تنظیم<br>Col Kamil Shah ( R )</div>
         </div>
+
+        <div class="page-counter print-only">Page 1 of 3</div>
 
         <div class="page-break"></div>
         <div class="print-only-header">
@@ -286,7 +329,7 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
         </div>
 
         <!-- 2. EXPENSE TABLE -->
-        <h5 class="mt-4 mb-2" style="border-right: 5px solid #dc3545; padding-right: 10px;">اخراجات (Expenses)</h5>
+        <h5 class="mt-1 mb-1" style="border-right: 5px solid #dc3545; padding-right: 10px; font-size: 13px; font-weight: bold;">اخراجات (Expenses)</h5>
         <div class="table-responsive">
             <table class="ledger-table" id="expense_table">
                 <thead>
@@ -350,10 +393,12 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
             </table>
         </div>
 
-        <div class="d-flex justify-content-between pt-4 pb-2 print-only" style="margin-top: 30px;">
-            <div class="fs-sig" style="width:200px; text-align:center; border-top:2px solid #000; font-weight:bold;">فنانس سیکرٹری (Finance Secretary)<br>Syed Afiat Hussain Shah</div>
-            <div style="width:200px; text-align:center; border-top:2px solid #000; font-weight:bold;">صدر تنظیم (President)<br>Col Kamil Shah ( R )</div>
+        <div class="signature-row print-only" style="page-break-after: avoid;">
+            <div class="signature-box fs-sig">فنانس سیکرٹری<br>Syed Afiat Hussain Shah</div>
+            <div class="signature-box">صدر تنظیم<br>Col Kamil Shah ( R )</div>
         </div>
+
+        <div class="page-counter print-only">Page 2 of 3</div>
 
         <!-- summary calculations -->
         <div class="page-break"></div>
@@ -361,9 +406,9 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
             <?php get_org_header("خلاصہ (Summary)", "ماہانہ گوشوارہ - " . $selected_month_label); ?>
         </div>
 
-        <h5 class="mt-4 mb-2" style="border-right: 5px solid #007bff; padding-right: 10px;">خلاصہ (Final Summary)</h5>
+        <h5 class="mt-1 mb-1" style="border-right: 5px solid #007bff; padding-right: 10px; font-size: 13px; font-weight: bold;">خلاصہ (Final Summary)</h5>
         <div class="table-responsive">
-            <table class="ledger-table mt-2">
+            <table class="ledger-table">
                 <thead>
                     <tr>
                         <th>تاریخ (Date)</th>
@@ -376,28 +421,26 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                     </tr>
                 </thead>
                 <tbody>
-                    <!-- Total Income Row with Inputs -->
+                    <!-- Total Income Row - Shows Auto-Calculated Total -->
                     <tr class="text-center" style="border-top:2px solid #000; background-color:#f1f8e9;">
-                        <input type="hidden" name="manual_income[id]" value="<?php echo $manual_inc['id'] ?? ''; ?>">
-                        <td><input type="date" name="manual_income[date]" value="<?php echo $manual_inc['income_date'] ?? "$year-$month-01"; ?>" class="amt-input" style="font-weight:normal; font-size:small;"></td>
+                        <td>01/<?php echo str_pad($month, 2, '0', STR_PAD_LEFT); ?>/<?php echo $year; ?></td>
                         <td class="fw-bold">کل آمدن (Total Income)</td>
-                        <td><input type="number" step="0.01" name="manual_income[cash]" value="<?php echo $manual_inc['amount'] ?? ''; ?>" class="amt-input man-inc" data-col="cash" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_income[dargah]" value="<?php echo $manual_inc['dargah_fund'] ?? ''; ?>" class="amt-input man-inc" data-col="dargah" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_income[qabristan]" value="<?php echo $manual_inc['qabristan_fund'] ?? ''; ?>" class="amt-input man-inc" data-col="qabristan" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_income[masjid]" value="<?php echo $manual_inc['masjid_fund'] ?? ''; ?>" class="amt-input man-inc" data-col="masjid" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_income[urs]" value="<?php echo $manual_inc['urs_fund'] ?? ''; ?>" class="amt-input man-inc" data-col="urs" placeholder="0"></td>
+                        <td id="summary_inc_cash" class="fw-bold"><?php echo number_format($sum_inc['cash']); ?></td>
+                        <td id="summary_inc_dargah" class="fw-bold"><?php echo number_format($sum_inc['dargah']); ?></td>
+                        <td id="summary_inc_qabristan" class="fw-bold"><?php echo number_format($sum_inc['qabristan']); ?></td>
+                        <td id="summary_inc_masjid" class="fw-bold"><?php echo number_format($sum_inc['masjid']); ?></td>
+                        <td id="summary_inc_urs" class="fw-bold"><?php echo number_format($sum_inc['urs']); ?></td>
                     </tr>
 
-                    <!-- Total Expense Row with Inputs -->
+                    <!-- Total Expense Row - Shows Auto-Calculated Total -->
                     <tr class="text-center text-danger" style="border-top:2px solid #000; background-color:#ffebee;">
-                        <input type="hidden" name="manual_expense[id]" value="<?php echo $manual_exp['id'] ?? ''; ?>">
-                        <td><input type="date" name="manual_expense[date]" value="<?php echo $manual_exp['expense_date'] ?? "$year-$month-01"; ?>" class="amt-input" style="font-weight:normal; font-size:small;"></td>
+                        <td>01/<?php echo str_pad($month, 2, '0', STR_PAD_LEFT); ?>/<?php echo $year; ?></td>
                         <td class="fw-bold">کل اخراجات (Total Expenses)</td>
-                        <td><input type="number" step="0.01" name="manual_expense[cash]" value="<?php echo $manual_exp['amount'] ?? ''; ?>" class="amt-input man-exp" data-col="cash" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_expense[dargah]" value="<?php echo $manual_exp['dargah_fund'] ?? ''; ?>" class="amt-input man-exp" data-col="dargah" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_expense[qabristan]" value="<?php echo $manual_exp['qabristan_fund'] ?? ''; ?>" class="amt-input man-exp" data-col="qabristan" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_expense[masjid]" value="<?php echo $manual_exp['masjid_fund'] ?? ''; ?>" class="amt-input man-exp" data-col="masjid" placeholder="0"></td>
-                        <td><input type="number" step="0.01" name="manual_expense[urs]" value="<?php echo $manual_exp['urs_fund'] ?? ''; ?>" class="amt-input man-exp" data-col="urs" placeholder="0"></td>
+                        <td id="summary_exp_cash" class="fw-bold"><?php echo number_format($sum_exp['cash']); ?></td>
+                        <td id="summary_exp_dargah" class="fw-bold"><?php echo number_format($sum_exp['dargah']); ?></td>
+                        <td id="summary_exp_qabristan" class="fw-bold"><?php echo number_format($sum_exp['qabristan']); ?></td>
+                        <td id="summary_exp_masjid" class="fw-bold"><?php echo number_format($sum_exp['masjid']); ?></td>
+                        <td id="summary_exp_urs" class="fw-bold"><?php echo number_format($sum_exp['urs']); ?></td>
                     </tr>
 
                     <!-- Final Balance -->
@@ -431,10 +474,13 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                 </tbody>
             </table>
         </div>
-        <div class="d-flex justify-content-between pt-4 pb-2 print-only" style="margin-top: 30px;">
-            <div class="fs-sig" style="width:200px; text-align:center; border-top:2px solid #000; font-weight:bold;">فنانس سیکرٹری (Finance Secretary)<br>Syed Afiat Hussain Shah</div>
-            <div style="width:200px; text-align:center; border-top:2px solid #000; font-weight:bold;">صدر تنظیم (President)<br>Col Kamil Shah ( R )</div>
+        <div class="signature-row print-only" style="page-break-after: avoid;">
+            <div class="signature-box fs-sig">فنانس سیکرٹری<br>Syed Afiat Hussain Shah</div>
+            <div class="signature-box">صدر تنظیم<br>Col Kamil Shah ( R )</div>
         </div>
+
+        <!-- Page Counter for Print - Centered Footer -->
+        <div class="page-counter print-only">Page 3 of 3</div>
 
         <div class="mt-4 text-center no-print">
             <?php if(has_permission('ledger_edit')): ?>
@@ -561,21 +607,11 @@ const curDate = "<?php echo "$year-$month-01"; ?>";
     function toggleFS() {
         const isChecked = document.getElementById('show_fs').checked;
         document.querySelectorAll('.fs-sig').forEach(el => {
-            el.style.visibility = isChecked ? 'visible' : 'hidden'; // Use visibility to keep layout space if desired, or display for collapse
-            // User requested "sometime need... sometimes both", implies presence. 
-            // If we hide, alignment might shift depending on flex.
-            // The layout is "justify-content-between". 
-            // If FS is hidden (display:none), "Sadar" moves to right? Or stays left?
-            // "justify-content-between" with 2 items: Left ------- Right.
-            // If 1 item: Left (if flex-start) or it depends.
-            // Let's use visibility:hidden so the Sadar stays on the Left/Right as it was.
-            // Wait, standard Urdu doc: Start (Right) is FS, End (Left) is Sadar?
-            // "justify-content-between":
-            // Item 1 (FS) --- Item 2 (Sadar)
-            // If direction is RTL: Item 1 (Right) --- Item 2 (Left).
-            // Visbility hidden updates content but keeps space. Perfect.
+            el.style.visibility = isChecked ? 'visible' : 'hidden';
         });
     }
+
+    // Fixed page labels are rendered in HTML as Page 1 of 3 / Page 2 of 3 / Page 3 of 3
 </script>
 
 <?php include 'footer.php'; ?>

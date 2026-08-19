@@ -4,6 +4,26 @@ include_once 'auth_session.php';
 if (!has_permission('salaries')) { die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to view salaries.</div>"); }
 include 'header.php';
 
+function salary_payment_label($payment_month) {
+    $payment_month = trim((string) $payment_month);
+    if ($payment_month === '') {
+        return '';
+    }
+
+    if (preg_match('/^(.*)\s+(\d{4})$/u', $payment_month, $matches)) {
+        $month_part = trim($matches[1]);
+        $year_part = $matches[2];
+
+        if (preg_match('/^(.+?)\s+to\s+(.+)$/i', $month_part, $range_matches)) {
+            return $range_matches[1] . ' to ' . $range_matches[2] . ' ' . $year_part;
+        }
+
+        return $month_part . ' ' . $year_part;
+    }
+
+    return $payment_month;
+}
+
 // Handle Delete Request
 if (isset($_GET['delete_month'])) {
     if(!has_permission('salaries_edit')) { die("Access Denied to Delete."); }
@@ -52,7 +72,7 @@ $salary_months = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <?php if (count($salary_months) > 0): ?>
                 <?php foreach ($salary_months as $row): ?>
                 <tr>
-                    <td><strong><?php echo htmlspecialchars($row['payment_month']); ?></strong></td>
+                    <td><strong><?php echo htmlspecialchars(salary_payment_label($row['payment_month'])); ?></strong></td>
                     <td><?php echo $row['total_slips']; ?></td>
                     <td><?php echo number_format($row['total_amount']); ?></td>
                     <td><?php echo date('d M Y', strtotime($row['created_at'])); ?></td>

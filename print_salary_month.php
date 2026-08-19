@@ -1,6 +1,76 @@
 <?php
 include 'config.php';
 
+function salary_payment_label($payment_month) {
+    $payment_month = trim((string) $payment_month);
+    if ($payment_month === '') {
+        return '';
+    }
+
+    if (preg_match('/^(.*)\s+(\d{4})$/u', $payment_month, $matches)) {
+        $month_part = trim($matches[1]);
+        $year_part = $matches[2];
+
+        if (preg_match('/^(.+?)\s+to\s+(.+)$/i', $month_part, $range_matches)) {
+            return $range_matches[1] . ' to ' . $range_matches[2] . ' ' . $year_part;
+        }
+
+        return $month_part . ' ' . $year_part;
+    }
+
+    return $payment_month;
+}
+
+function salary_month_number($month_name) {
+    $month_name = trim((string) $month_name);
+    if ($month_name === '') {
+        return null;
+    }
+
+    $parsed = DateTime::createFromFormat('!F', $month_name);
+    if ($parsed instanceof DateTime) {
+        return (int) $parsed->format('n');
+    }
+
+    $parsed = DateTime::createFromFormat('!M', $month_name);
+    if ($parsed instanceof DateTime) {
+        return (int) $parsed->format('n');
+    }
+
+    return null;
+}
+
+function salary_payment_month_count($payment_month) {
+    $payment_month = trim((string) $payment_month);
+    if ($payment_month === '') {
+        return 1;
+    }
+
+    if (preg_match('/^(.*)\s+(\d{4})$/u', $payment_month, $matches)) {
+        $month_part = trim($matches[1]);
+
+        if (preg_match('/^(.+?)\s+to\s+(.+)$/i', $month_part, $range_matches)) {
+            $start = salary_month_number($range_matches[1]);
+            $end = salary_month_number($range_matches[2]);
+
+            if ($start !== null && $end !== null && $end >= $start) {
+                return ($end - $start) + 1;
+            }
+        }
+    }
+
+    return 1;
+}
+
+function salary_payment_year_label($payment_month) {
+    $payment_month = trim((string) $payment_month);
+    if (preg_match('/^(.*)\s+(\d{4})$/u', $payment_month, $matches)) {
+        return $matches[2];
+    }
+
+    return date('Y');
+}
+
 if (!isset($_GET['month'])) {
     die("Invalid Request");
 }
@@ -37,7 +107,7 @@ if (!$slips) {
 <html lang="ur" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>Salaries - <?php echo $month; ?></title>
+    <title>Salaries - <?php echo htmlspecialchars(salary_payment_label($month)); ?></title>
     <!-- Import Noto Nastaliq Urdu -->
     <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
@@ -52,9 +122,9 @@ if (!$slips) {
         .slip-container {
             width: 100%;
             max-width: 100%;
-            height: 82mm; /* Reduced further. 3 x 82 = 246mm. Header ~30mm. Total ~276mm < 297mm. Safe. */
+            height: 74mm;
             box-sizing: border-box;
-            padding: 5px 40px; 
+            padding: 3px 24px; 
             border-bottom: 1px dashed #000;
             position: relative;
             page-break-inside: avoid;
@@ -65,7 +135,7 @@ if (!$slips) {
         
         .slip-header {
             text-align: center;
-            font-size: 18px; /* Slightly smaller */
+            font-size: 15px;
             font-weight: bold;
             margin: 2px 0;
             text-decoration: underline;
@@ -73,8 +143,8 @@ if (!$slips) {
         }
         
         .slip-body {
-            font-size: 18px; 
-            line-height: 1.6; /* Tighter line height to fit text */
+            font-size: 15px; 
+            line-height: 1.45;
             text-align: right;
             margin: 5px 0;
             flex-grow: 1; 
@@ -84,16 +154,16 @@ if (!$slips) {
             display: flex;
             flex-direction: column; 
             align-items: flex-end; 
-            margin-top: 5px;
+            margin-top: 2px;
         }
         
         .sig-block {
             text-align: center;
             margin-left: 20px; 
-            width: 200px;
+            width: 180px;
         }
         .sig-name {
-            font-size: 18px;
+            font-size: 15px;
             font-weight: bold;
             margin-bottom: 2px;
         }
@@ -101,16 +171,33 @@ if (!$slips) {
             border-top: 1px solid #000;
             margin: 5px 0;
             padding-top: 2px;
-            font-size: 14px;
+            font-size: 12px;
         }
         
         @media print {
             .no-print { display: none; }
             @page {
                 size: A4;
-                margin: 5mm; 
+                margin: 2mm; 
             }
             body { margin: 0; }
+            .report-header {
+                max-width: 100% !important;
+                margin: 0 auto 8px auto !important;
+                padding-bottom: 6px !important;
+            }
+            .report-header h1 {
+                font-size: 20px !important;
+            }
+            .report-header h3 {
+                font-size: 14px !important;
+                padding: 3px 18px !important;
+                margin: 4px 0 !important;
+            }
+            .report-header div {
+                font-size: 14px !important;
+                margin-top: 2px !important;
+            }
         }
     </style>
 </head>
@@ -120,11 +207,11 @@ if (!$slips) {
     </div>
 
     <!-- Main Report Header -->
-    <div class="report-header text-center mb-4" style="border-bottom: 2.5px solid #000; padding-bottom: 15px; position: relative; width: 100%; max-width: 800px; margin: 0 auto 20px auto;">
+        <div class="report-header text-center mb-4" style="border-bottom: 2.5px solid #000; padding-bottom: 15px; position: relative; width: 100%; max-width: 800px; margin: 0 auto 20px auto; display: flex; flex-direction: column; align-items: center; justify-content: center;">
         <img src="logo.jpeg" style="width: 75px; height: 75px; position: absolute; right: 0; top: 0;" class="header-logo">
-        <h1 style="font-size: 28px; margin: 0; font-weight: bold; text-align: center;">تنظیم حضرت حاجی بہادرؒ، کوہاٹ</h1>
-        <h3 style="margin: 8px 0; font-weight:bold; border: 2px solid #000; display: inline-block; padding: 5px 40px; border-radius: 5px; background: #f8f9fa;">ماہانہ تنخواہ (Salary Vouchers)</h3>
-        <div style="font-size: 20px; font-weight: bold; margin-top: 5px; border-top: 1px solid #eee; display: block;">رپورٹ برائے: <?php echo $month; ?></div>
+            <h1 style="font-size: 28px; margin: 0; font-weight: bold; text-align: center; width: 100%;">تنظیم حضرت حاجی بہادرؒ، کوہاٹ</h1>
+            <h3 style="margin: 8px auto 0; font-weight:bold; border: 2px solid #000; display: block; width: fit-content; padding: 5px 40px; border-radius: 5px; background: #f8f9fa; text-align: center;">ماہانہ تنخواہ (Salary Vouchers)</h3>
+                <div style="font-size: 18px; font-weight: bold; margin-top: 4px; display: block;">سال: <?php echo htmlspecialchars(salary_payment_year_label($month)); ?></div>
     </div>
 
     <?php foreach ($slips as $slip): ?>

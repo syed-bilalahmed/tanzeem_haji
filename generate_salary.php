@@ -2,6 +2,29 @@
 include 'config.php';
 include 'header.php';
 
+function salary_month_number($month_name) {
+    $month_name = trim((string)$month_name);
+    if ($month_name === '') {
+        return null;
+    }
+
+    $parsed = DateTime::createFromFormat('!F', $month_name);
+    if ($parsed instanceof DateTime) {
+        return (int)$parsed->format('n');
+    }
+
+    $parsed = DateTime::createFromFormat('!M', $month_name);
+    if ($parsed instanceof DateTime) {
+        return (int)$parsed->format('n');
+    }
+
+    return null;
+}
+
+function salary_month_label($month_number) {
+    return date('F', mktime(0, 0, 0, (int)$month_number, 1));
+}
+
 // Fetch Templates
 $tpl_stmt = $pdo->query("SELECT * FROM salary_templates");
 $templates = $tpl_stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -10,20 +33,58 @@ $templates = $tpl_stmt->fetchAll(PDO::FETCH_ASSOC);
 $emp_stmt = $pdo->query("SELECT * FROM salary_employees WHERE status='active' ORDER BY id ASC");
 $active_employees = $emp_stmt->fetchAll(PDO::FETCH_ASSOC);
 
+$month_options = [
+    1 => 'January',
+    2 => 'February',
+    3 => 'March',
+    4 => 'April',
+    5 => 'May',
+    6 => 'June',
+    7 => 'July',
+    8 => 'August',
+    9 => 'September',
+    10 => 'October',
+    11 => 'November',
+    12 => 'December',
+];
+
+$selected_start_month = date('F');
+$selected_end_month = '';
+$selected_year = date('Y');
+
 // If Form Submitted
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $month_start = $_POST['month_name'];
     $month_end = $_POST['month_to']; // Optional
     $year = $_POST['year'];
-    
-    // Construct Month String
-    $month_display = $month_start;
-    if (!empty($month_end)) {
-        $month_display = $month_start . ' تا ' . $month_end;
-    }
+
+    $selected_start_month = $month_start;
+    $selected_end_month = $month_end;
+    $selected_year = $year;
     
     $template_id = $_POST['template_id'];
     $selected_emps = $_POST['emp_ids'] ?? []; // Array of selected IDs
+
+    $start_month_number = salary_month_number($month_start);
+    $end_month_number = !empty($month_end) ? salary_month_number($month_end) : $start_month_number;
+
+    if ($start_month_number === null) {
+        die("Invalid start month.");
+    }
+
+    if ($end_month_number === null) {
+        die("Invalid end month.");
+    }
+
+    if ($end_month_number < $start_month_number) {
+        die("End month must be the same as or after the start month.");
+    }
+
+    $month_count = ($end_month_number - $start_month_number) + 1;
+    $month_display = $start_month_number === $end_month_number
+        ? salary_month_label($start_month_number)
+        : salary_month_label($start_month_number) . ' to ' . salary_month_label($end_month_number);
+    $payment_month = $month_display . " " . $year;
     
     if (empty($selected_emps)) {
         echo "<script>alert('Please select at least one employee!');</script>";
@@ -36,63 +97,73 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         if (!$raw_text) die("Template not found.");
 
         $count = 0;
-        
-        // Loop Only Selected IDs
         $IN_placeholders = implode(',', array_fill(0, count($selected_emps), '?'));
         $stmt_sel = $pdo->prepare("SELECT * FROM salary_employees WHERE id IN ($IN_placeholders)");
         $stmt_sel->execute($selected_emps);
         $employees_to_pay = $stmt_sel->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($employees_to_pay as $emp) {
-            $amount = $emp['default_amount'];
+            $monthly_amount = (float) $emp['default_amount'];
+            $total_amount = $monthly_amount * $month_count;
             $name = $emp['name'];
             $desig = $emp['designation'];
             
-            // Dynamic Replacement
-            // We use $month_display for {MONTH}
+            // Dynamic Replacement for the selected month range
             $details = str_replace(
                 ['{AMOUNT}', '{MONTH}', '{NAME}', '{DESIGNATION}', '{YEAR}'], 
-                [number_format($amount, 0, '', ''), $month_display, $name, $desig, $year], 
+                [number_format($total_amount, 0, '', ''), $month_display, $name, $desig, $year], 
                 $raw_text
             );
             
-            // Store the full range string in payment_month so it shows correctly in list
-            // Prevent Duplicates: Delete existing slip for this employee and month
-            $pdo->prepare("DELETE FROM salary_payments WHERE employee_id=? AND payment_month=?")->execute([$emp['id'], $month_display . " " . $year]);
+            // Prevent duplicates for this employee and month range
+            $pdo->prepare("DELETE FROM salary_payments WHERE employee_id=? AND payment_month=?")->execute([$emp['id'], $payment_month]);
 
             $insert = $pdo->prepare("INSERT INTO salary_payments (employee_id, payment_month, payment_year, amount, details_text) VALUES (?, ?, ?, ?, ?)");
-            $insert->execute([$emp['id'], $month_display . " " . $year, $year, $amount, $details]);
+            $insert->execute([$emp['id'], $payment_month, $year, $total_amount, $details]);
             $count++;
         }
         
-        echo "<script>alert('$count salary slips generated successfully!'); window.location.href='salaries.php';</script>";
+        echo "<script>alert('$count salary slips generated successfully for $month_count month(s)!'); window.location.href='salaries.php';</script>";
     }
 }
 ?>
 
 <div class="card" style="max-width:800px; margin:0 auto;">
     <h2 class="section-title">تنخواہ کی رسیدیں جاری کریں (Generate Salaries)</h2>
-    <p class="text-muted text-center">Select Month Range, Template, and Employees.</p>
+    <p class="text-muted text-center">Select a month or a month range. The amount will be multiplied by the number of months and printed as one slip per employee.</p>
     
     <form method="post">
         <div class="row">
             <div class="col-md-4">
                 <div class="form-group">
                     <label>مہینہ شروع (Start Month):</label>
-                    <input type="text" name="month_name" required placeholder="مثال: ستمبر" value="<?php echo date('F'); ?>" class="form-control">
+                    <select name="month_name" required class="form-control">
+                        <?php foreach ($month_options as $month_number => $month_label): ?>
+                            <option value="<?php echo $month_label; ?>" <?php echo ($selected_start_month === $month_label) ? 'selected' : ''; ?>>
+                                <?php echo $month_label; ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="form-group">
                     <label>مہینہ ختم (End Month - Optional):</label>
-                    <input type="text" name="month_to" placeholder="مثال: دسمبر" class="form-control">
+                    <select name="month_to" class="form-control">
+                        <option value="">-- Optional --</option>
+                        <?php foreach ($month_options as $month_number => $month_label): ?>
+                            <option value="<?php echo $month_label; ?>" <?php echo ($selected_end_month === $month_label) ? 'selected' : ''; ?>>
+                                <?php echo $month_label; ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                     <small class="text-muted">Leave empty for single month.</small>
                 </div>
             </div>
             <div class="col-md-4">
                 <div class="form-group">
                     <label>سال (Year):</label>
-                    <input type="number" name="year" required value="<?php echo date('Y'); ?>" class="form-control">
+                    <input type="number" name="year" required value="<?php echo htmlspecialchars($selected_year); ?>" class="form-control">
                 </div>
             </div>
         </div>

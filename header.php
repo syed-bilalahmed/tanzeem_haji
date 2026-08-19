@@ -16,7 +16,7 @@
     <!-- Chart.js for Dashboard Graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
-<body>
+<body<?php echo !empty($GLOBALS['screen_preview_mode']) ? ' class="screen-preview-mode"' : ''; ?>>
     <div class="main-wrapper">
         <!-- JS for Sidebar Toggle -->
         <script>
@@ -119,7 +119,7 @@
                 <?php endif; ?>
 
                 <!-- Shop Rents Group -->
-                <?php if(has_permission('salaries')): ?>
+                <?php if(has_permission('rents')): ?>
                 <div class="nav-group">
                     <div class="nav-parent">
                         <i class="fas fa-store"></i> دکانوں کا کرایہ (Shop Rents)
@@ -181,9 +181,9 @@
                 // If specific label provided in globals (like for month name), use it, otherwise rely on subtitle
                 $display_subtitle = $subtitle ?: ($month_label ? "$month_label $year" : "");
                 ?>
-                <div class="report-header text-center mb-4" style="border-bottom: 2.5px solid #000; padding-bottom: 15px; position: relative; width: 100%;">
+                <div class="report-header text-center mb-4" style="border-bottom: 2.5px solid #000; padding: 10px 0 15px; position: relative; width: 100%;">
                     <img src="logo.jpeg" style="width: 75px; height: 75px; position: absolute; right: 0; top: 0;" class="header-logo">
-                    <h1 style="font-size: 28px; margin: 0; font-weight: bold; text-align: center; font-family: 'Jameel Noori Nastaleeq', serif;">تنظیم اولاد حضرت حاجی بہادرؒ، کوہاٹ (<?php echo $year; ?>)</h1>
+                    <h1 style="font-size: 28px; margin: 8px 0 0; font-weight: bold; text-align: center; font-family: 'Jameel Noori Nastaleeq', serif;">تنظیم اولاد حضرت حاجی بہادرؒ، کوہاٹ (<?php echo $year; ?>)</h1>
                     <?php if($title): ?>
                         <h3 style="margin: 8px 0; font-weight:bold; border: 2px solid #000; display: inline-block; padding: 5px 40px; border-radius: 5px; background: #f8f9fa; font-size: 20px;"><?php echo $title; ?></h3>
                     <?php endif; ?>

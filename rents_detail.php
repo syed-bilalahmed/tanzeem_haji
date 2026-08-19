@@ -2,11 +2,11 @@
 include __DIR__ . '/config.php';
 include_once __DIR__ . '/auth_session.php';
 
-if (!has_permission('salaries')) {
+if (!has_permission('rents')) {
     die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to view rent details.</div>");
 }
 
-$can_rents_edit = has_permission('salaries_edit');
+$can_rents_edit = has_permission('rents_edit');
 $table_colspan = $can_rents_edit ? 9 : 8;
 
 include __DIR__ . '/header.php';
@@ -345,13 +345,18 @@ $grand_total_year = 0;
 <style>
     .print-only-heading { display: none; margin-bottom: 20px; font-weight: bold; border-bottom: 2px solid #000; padding-bottom: 10px; }
     @media print {
+        /* Page margins: top right(binding/staple) bottom left(outer) */
+        @page { 
+            size: A4 portrait; 
+            margin: 15mm 25mm 15mm 15mm; 
+        }
         body { background: white; margin: 0; padding: 0; }
         .card { border: none; box-shadow: none; margin: 0; padding: 0; }
         .no-print { display: none !important; }
         .print-only-heading { display: block; }
-        .table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        .table th, .table td { border: 1px solid #000 !important; padding: 4px; }
-        .table-dark th { background-color: #f2f2f2 !important; color: #000 !important; -webkit-print-color-adjust: exact; }
+        .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .table th, .table td { border: 1px solid #000 !important; padding: 4px 6px; }
+        .table-dark th { background-color: #f2f2f2 !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
 </style>
 

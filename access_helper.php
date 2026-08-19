@@ -49,6 +49,7 @@ if (!function_exists('get_all_modules')) {
             'salaries'    => ['label' => 'تنخواہ (Salaries)', 'has_edit' => true],
             'notices'     => ['label' => 'نوٹیفکیشن (Notices)', 'has_edit' => true],
             'reports'     => ['label' => 'رپورٹس (Reports)', 'has_edit' => false],
+            'rents'       => ['label' => 'دکانوں کا کرایہ (Shop Rents)', 'has_edit' => true],
             'funeral'     => ['label' => 'تجہیز و تکفین (Funeral)', 'has_edit' => true],
         ];
     }

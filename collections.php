@@ -52,6 +52,7 @@ include 'header.php';
 <?php if(isset($_GET['msg'])): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
         <?php 
+        if($_GET['msg'] == 'saved') echo "<strong>کامیابی!</strong> نیا ریکارڈ محفوظ ہو گیا (New Record Saved).";
         if($_GET['msg'] == 'added') echo "<strong>کامیابی!</strong> نیا ریکارڈ شامل کر لیا گیا (New Record Added).";
         if($_GET['msg'] == 'updated') echo "<strong>کامیابی!</strong> ریکارڈ اپ ڈیٹ ہو گیا (Record Updated).";
         if($_GET['msg'] == 'deleted') echo "<strong>کامیابی!</strong> ریکارڈ حذف کر دیا گیا (Record Deleted).";
@@ -65,6 +66,7 @@ include 'header.php';
         <h3>چندہ ریکارڈز (Collections)</h3>
         <div>
             <a href="print_all_collections.php" class="btn btn-warning" target="_blank" style="margin-right:5px;"><i class="fas fa-print"></i> تمام پرنٹ کریں (Print All)</a>
+            <a href="print_collections_yearly_summary.php" class="btn btn-primary" target="_blank" style="margin-right:5px;"><i class="fas fa-chart-line"></i> سالانہ خلاصہ پرنٹ کریں (All Years Summary)</a>
             <?php if(has_permission('collections_edit')): ?>
             <a href="add_collection.php" class="btn btn-success"><i class="fas fa-plus-circle"></i> نیا اندراج (Add New)</a>
             <?php endif; ?>

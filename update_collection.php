@@ -1,6 +1,7 @@
 <?php
 include 'config.php';
-
+include 'auth_session.php';
+if (!has_permission('collections_edit')) { die("Access Denied."); }
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if(!isset($_POST['id'])) { die("ID Missing"); }
     

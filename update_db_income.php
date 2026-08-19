@@ -1,5 +1,7 @@
 <?php
 require_once 'config.php';
+include 'auth_session.php';
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') { die("Access Denied."); }
 
 try {
     // Add fund columns to incomes table if they don't exist

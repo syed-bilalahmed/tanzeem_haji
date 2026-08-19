@@ -1,5 +1,7 @@
 <?php
 include 'config.php';
+include 'auth_session.php';
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') { die("Access Denied."); }
 
 $alters = [
     "ALTER TABLE collections ADD COLUMN IF NOT EXISTS darbar_total INT DEFAULT 0",

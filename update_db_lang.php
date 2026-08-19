@@ -1,5 +1,7 @@
 <?php
 include 'config.php';
+include 'auth_session.php';
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') { die("Access Denied."); }
 
 try {
     // Check if column exists
