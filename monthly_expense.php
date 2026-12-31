@@ -3,13 +3,13 @@ include 'config.php';
 include 'header.php';
 
 // Default to current month/year
-$month = isset($_GET['month']) ? $_GET['month'] : date('m');
+$month = isset($_GET['month']) ? str_pad($_GET['month'], 2, '0', STR_PAD_LEFT) : date('m');
 $year = isset($_GET['year']) ? $_GET['year'] : date('Y');
-$selected_month_label = date('F', mktime(0, 0, 0, $month, 10));
+$selected_month_label = date('F', mktime(0, 0, 0, intval($month), 10));
 
-// Auto Print if requested
+// Auto Print if requested (only when opened standalone, not inside hidden print iframe)
 if (isset($_GET['print'])) {
-    echo "<script>window.onload = function() { window.print(); }</script>";
+    echo "<script>tanzeemAutoPrintIfRequested();</script>";
 }
 
 // Fixed Expense Sources
@@ -22,18 +22,33 @@ $fixed_expenses = [
 ];
 
 // Handle Saving
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_ledger'])) {
+if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $redirect_month = $month;
+    $redirect_year = $year;
+
     if (isset($_POST['rows'])) {
         foreach ($_POST['rows'] as $row_data) {
             $row_id = isset($row_data['id']) ? $row_data['id'] : null;
             $title = $row_data['title'];
             $date = $row_data['date'] ?: "$year-$month-01";
-            $cash = $row_data['cash'] ?: 0;
-            $dargah = $row_data['dargah'] ?: 0;
-            $qabristan = $row_data['qabristan'] ?: 0;
-            $masjid = $row_data['masjid'] ?: 0;
-            $urs = $row_data['urs'] ?: 0;
+            $cash = isset($row_data['cash']) && $row_data['cash'] !== '' ? str_replace(',', '', $row_data['cash']) : 0;
+            $dargah = isset($row_data['dargah']) && $row_data['dargah'] !== '' ? str_replace(',', '', $row_data['dargah']) : 0;
+            $qabristan = isset($row_data['qabristan']) && $row_data['qabristan'] !== '' ? str_replace(',', '', $row_data['qabristan']) : 0;
+            $masjid = isset($row_data['masjid']) && $row_data['masjid'] !== '' ? str_replace(',', '', $row_data['masjid']) : 0;
+            $urs = isset($row_data['urs']) && $row_data['urs'] !== '' ? str_replace(',', '', $row_data['urs']) : 0;
             $is_fixed = in_array($title, $fixed_expenses) ? 1 : 0;
+
+            if ($date) {
+                $d_parts = explode('-', $date);
+                if (count($d_parts) === 3) {
+                    $r_y = $d_parts[0];
+                    $r_m = $d_parts[1];
+                    if ($r_y !== $year || $r_m !== $month) {
+                        $redirect_month = $r_m;
+                        $redirect_year = $r_y;
+                    }
+                }
+            }
 
             if ($row_id) {
                 // Update existing
@@ -48,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['save_ledger'])) {
             }
         }
     }
-    echo "<script>alert('محفوظ ہو گیا'); window.location.href='monthly_expense.php?month=$month&year=$year';</script>";
+    echo "<script>alert('محفوظ ہو گیا'); window.location.href='monthly_expense.php?month=$redirect_month&year=$redirect_year';</script>";
 }
 
 // Fetch All Expenses for this Month
@@ -107,7 +122,7 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
     <div class="d-flex justify-content-between align-items-center mb-4 no-print">
         <h4 class="mb-0">ماہانہ لیجر (Monthly Expense) - <?php echo $selected_month_label . " " . $year; ?></h4>
         <form class="form-inline d-flex gap-2">
-            <select name="month" class="form-control">
+            <select name="month" class="form-control" onchange="this.form.submit()">
                 <?php 
                 for ($m=1; $m<=12; $m++) {
                     $m_padded = str_pad($m, 2, '0', STR_PAD_LEFT);
@@ -116,9 +131,9 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
                 }
                 ?>
             </select>
-            <select name="year" class="form-control">
+            <select name="year" class="form-control" onchange="this.form.submit()">
                 <?php 
-                for ($y=2024; $y<=2030; $y++) {
+                for ($y=2024; $y<=2050; $y++) {
                     $selected = ($y == $year) ? 'selected' : '';
                     echo "<option value='$y' $selected>$y</option>";
                 }
@@ -128,7 +143,7 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
         </form>
     </div>
 
-    <form method="POST" id="ledger_form">
+    <form method="POST" id="ledger_form" action="monthly_expense.php?month=<?php echo $month; ?>&year=<?php echo $year; ?>">
         <div class="table-responsive">
             <table class="ledger-table" id="ledger_table">
                 <thead>
@@ -157,11 +172,11 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
                         }
                     ?>
                     <tr>
-                        <td><input type="date" name="rows[<?php echo $row_idx; ?>][date]" class="form-control form-control-sm" value="<?php echo $val ? $val['expense_date'] : "$year-$month-01"; ?>" style="border:none; text-align:center;">
+                        <td><input type="date" name="rows[<?php echo $row_idx; ?>][date]" class="form-control form-control-sm" value="<?php echo $val ? $val['expense_date'] : "$year-$month-01"; ?>" style="border: 1px solid #ced4da; text-align:center; padding: 4px;">
                             <?php if ($val): ?><input type="hidden" name="rows[<?php echo $row_idx; ?>][id]" value="<?php echo $val['id']; ?>"><?php endif; ?>
                         </td>
                         <td class="fw-bold">
-                            <input type="text" name="rows[<?php echo $row_idx; ?>][title]" value="<?php echo $source; ?>" readonly style="border:none; width:100%; font-weight:bold; background:transparent;">
+                            <input type="text" name="rows[<?php echo $row_idx; ?>][title]" value="<?php echo $source; ?>" style="border:none; width:100%; font-weight:bold; background:transparent;">
                         </td>
                         <td><input type="number" step="0.01" name="rows[<?php echo $row_idx; ?>][cash]" class="amt-input" data-col="cash" value="<?php echo $val ? $val['amount'] : ''; ?>" placeholder="-"></td>
                         <td><input type="number" step="0.01" name="rows[<?php echo $row_idx; ?>][dargah]" class="amt-input" data-col="dargah" value="<?php echo $val ? $val['dargah_fund'] : ''; ?>" placeholder="-"></td>
@@ -180,7 +195,7 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
                         $totals['urs'] += $de['urs_fund'];
                     ?>
                     <tr>
-                        <td><input type="date" name="rows[<?php echo $row_idx; ?>][date]" class="form-control form-control-sm" value="<?php echo $de['expense_date']; ?>" style="border:none; text-align:center;">
+                        <td><input type="date" name="rows[<?php echo $row_idx; ?>][date]" class="form-control form-control-sm" value="<?php echo $de['expense_date']; ?>" style="border: 1px solid #ced4da; text-align:center; padding: 4px;">
                             <input type="hidden" name="rows[<?php echo $row_idx; ?>][id]" value="<?php echo $de['id']; ?>">
                         </td>
                         <td><input type="text" name="rows[<?php echo $row_idx; ?>][title]" value="<?php echo htmlspecialchars($de['title']); ?>" style="border:none; width:100%; background:transparent;"></td>
@@ -255,9 +270,10 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
             </table>
         </div>
 
-        <div class="mt-4 text-center no-print">
+        <div class="mt-4 text-center no-print d-flex flex-wrap justify-content-center gap-2">
+            <a href="expenses.php" onclick="return tanzeemGoBack('expenses.php', event)" class="btn btn-secondary btn-lg px-4 tanzeem-back-btn"><i class="fas fa-arrow-right"></i> واپس (Back)</a>
             <button type="submit" name="save_ledger" class="btn btn-success btn-lg px-5">محفوظ کریں (Save Ledger)</button>
-            <button type="button" onclick="window.print()" class="btn btn-primary btn-lg px-5 ml-2">پرنٹ نکالیں (Print Report)</button>
+            <button type="button" onclick="tanzeemPrintCurrentPage()" class="btn btn-primary btn-lg px-5">پرنٹ نکالیں (Print Report)</button>
         </div>
     </form>
 
@@ -280,7 +296,7 @@ function addNewRow() {
     const tbody = document.getElementById('ledger_body');
     const tr = document.createElement('tr');
     tr.innerHTML = `
-        <td><input type="date" name="rows[${rowCount}][date]" class="form-control form-control-sm" value="${yearStr}-${monthStr}-01" style="border:none; text-align:center;"></td>
+        <td><input type="date" name="rows[${rowCount}][date]" class="form-control form-control-sm" value="${yearStr}-${monthStr}-01" style="border: 1px solid #ced4da; text-align:center; padding: 4px;"></td>
         <td><input type="text" name="rows[${rowCount}][title]" class="form-control form-control-sm" placeholder="خرچہ کی تفصیل" style="border:none; background:transparent;"></td>
         <td><input type="number" step="0.01" name="rows[${rowCount}][cash]" class="amt-input" data-col="cash"></td>
         <td><input type="number" step="0.01" name="rows[${rowCount}][dargah]" class="amt-input" data-col="dargah"></td>

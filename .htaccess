@@ -1,1 +1,17 @@
-ErrorDocument 404 /Tanzeem/404.php
+# Security: prevent public access to SQL dumps, setup scripts, Dockerfiles, or hidden files
+<FilesMatch "(^\.|\.sql$|\.md$|\.bat$|\.log$|\.ini$|^Dockerfile|^setup_tables\.php$|^setup_settings\.php$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^\.git - [F,L]
+</IfModule>
+
+ErrorDocument 404 /404.php

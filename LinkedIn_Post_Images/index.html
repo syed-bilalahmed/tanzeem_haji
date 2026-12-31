@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tanzeem – System Design Post Gallery</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #0b1a17; color: #fff; margin: 0; padding: 25px; text-align: center; }
+  h1 { color: #d4af37; margin-bottom: 5px; }
+  p { color: #a2b4b0; margin-bottom: 25px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; max-width: 1300px; margin: 0 auto; }
+  .card { background: #132824; border: 1px solid #1f423b; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+  .card img { width: 100%; height: auto; display: block; }
+  .card-body { padding: 15px; text-align: left; }
+  .card-title { font-weight: bold; font-size: 16px; color: #e6c875; }
+  .card-desc { font-size: 13px; color: #b8ccc8; margin-top: 5px; }
+  .btn { display: inline-block; margin-top: 10px; padding: 8px 14px; background: #004d40; color: #fff; text-decoration: none; border-radius: 6px; font-size: 12px; font-weight: bold; border: 1px solid #00796b; }
+  .btn:hover { background: #00796b; }
+</style>
+</head>
+<body>
+  <h1>🕌 Tanzeem — LinkedIn & Social Media Post Package</h1>
+  <p>تمام تصاویر محفوظ کر دی گئی ہیں۔ آپ یہاں سے یا فولڈر سے براہ راست دیکھ اور ڈاؤنلوڈ کر سکتے ہیں۔</p>
+  
+  <div class="grid">
+    <div class="card">
+      <img src="pic_1_overview.jpg" alt="Pic 1 Overview">
+      <div class="card-body">
+        <div class="card-title">Pic 1: Project Overview & Modules</div>
+        <div class="card-desc">تمام 8 ماڈیولز اور بنیادی تعارف (Urdu + English)</div>
+        <a href="pic_1_overview.jpg" download class="btn">⬇ Download Pic 1</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <img src="pic_2_architecture.jpg" alt="Pic 2 Architecture">
+      <div class="card-body">
+        <div class="card-title">Pic 2: System Architecture (3-Tier)</div>
+        <div class="card-desc">Presentation, Application اور Database Layer مع مکمل Request Flow</div>
+        <a href="pic_2_architecture.jpg" download class="btn">⬇ Download Pic 2</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <img src="pic_3_security_database.jpg" alt="Pic 3 Security & Database">
+      <div class="card-body">
+        <div class="card-title">Pic 3: Security & Database Design</div>
+        <div class="card-desc">4 Roles (RBAC), تمام 16 Tables اور سیکیورٹی کنٹرولز</div>
+        <a href="pic_3_security_database.jpg" download class="btn">⬇ Download Pic 3</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <img src="pic_4_tech_deployment.jpg" alt="Pic 4 Tech & Deployment">
+      <div class="card-body">
+        <div class="card-title">Pic 4: Tech Stack & Deployment Guide</div>
+        <div class="card-desc">PHP 8, MySQL, XAMPP اور 5-Step Plug & Play انسٹالیشن گائیڈ</div>
+        <a href="pic_4_tech_deployment.jpg" download class="btn">⬇ Download Pic 4</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <img src="pic_5_banner.jpg" alt="Pic 5 Banner">
+      <div class="card-body">
+        <div class="card-title">Pic 5: Social Media Banner / Hero Post</div>
+        <div class="card-desc">LinkedIn / Facebook / WhatsApp سنگل پوسٹ بینر</div>
+        <a href="pic_5_banner.jpg" download class="btn">⬇ Download Pic 5</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <img src="pic_6_full_architecture.jpg" alt="Pic 6 Full Architecture">
+      <div class="card-body">
+        <div class="card-title">Pic 6: Full Detailed Architecture Diagram</div>
+        <div class="card-desc">مکمل سسٹم آرکیٹیکچر کا تفصیلی ڈایاگرام</div>
+        <a href="pic_6_full_architecture.jpg" download class="btn">⬇ Download Pic 6</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

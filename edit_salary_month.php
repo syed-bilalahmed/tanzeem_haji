@@ -1,5 +1,9 @@
 <?php
 include 'config.php';
+include_once 'auth_session.php';
+if (!has_permission('salaries_edit')) {
+    die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to edit salary records.</div>");
+}
 include 'header.php';
 
 if (!isset($_GET['month'])) {
@@ -20,7 +24,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 }
 
 // Fetch Slips
-$stmt = $pdo->prepare("SELECT * FROM salary_payments WHERE payment_month = ?");
+$stmt = $pdo->prepare("
+    SELECT sp.*, se.name as emp_name 
+    FROM salary_payments sp
+    LEFT JOIN salary_employees se ON sp.employee_id = se.id
+    WHERE sp.payment_month = ?
+");
 $stmt->execute([$month]);
 $slips = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
@@ -36,13 +45,17 @@ $slips = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <thead class="table-dark">
                 <tr>
                     <th width="10%">ID</th>
-                    <th width="80%">عبارت (Text Content)</th>
+                    <th width="20%">ملازم (Employee)</th>
+                    <th width="70%">عبارت (Text Content)</th>
                 </tr>
             </thead>
             <tbody>
                 <?php foreach ($slips as $slip): ?>
                 <tr>
                     <td><?php echo $slip['id']; ?></td>
+                    <td>
+                        <strong><?php echo htmlspecialchars($slip['emp_name'] ?? 'N/A'); ?></strong>
+                    </td>
                     <td>
                         <input type="hidden" name="id[]" value="<?php echo $slip['id']; ?>">
                         <textarea name="details_text[]" class="form-control" rows="2" style="font-family:'Noto Nastaliq Urdu', serif; font-size:16px;"><?php echo htmlspecialchars($slip['details_text']); ?></textarea>

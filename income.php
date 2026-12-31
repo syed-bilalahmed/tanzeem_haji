@@ -37,9 +37,15 @@ foreach ($monthly_ledgers as $l) {
 ?>
 
 <div class="card" dir="rtl">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 25px; border-bottom: 2px solid #eee; padding-bottom:10px;">
-        <h3>آمدن (Income / Amdan) - ماہانہ گوشوارہ جات (Monthly Ledgers)</h3>
-        <div>
+    <div class="tanzeem-page-topbar border-bottom pb-2 mb-4">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <a href="dashboard.php" class="btn btn-outline-secondary btn-sm tanzeem-back-btn">
+                <i class="fas fa-arrow-right"></i> واپس (Back)
+            </a>
+            <h3 class="mb-0">آمدن (Income / Amdan) - ماہانہ گوشوارہ جات (Monthly Ledgers)</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" onclick="tanzeemPrintUrl('print_all_incomes.php', this, event)" class="btn btn-outline-dark btn-sm"><i class="fas fa-print"></i> مکمل آمدن پرنٹ</button>
             <a href="monthly_sheet.php" class="btn btn-success"><i class="fas fa-plus-circle"></i> نیا گوشوارہ (New Ledger)</a>
         </div>
     </div>
@@ -104,9 +110,9 @@ foreach ($monthly_ledgers as $l) {
                     <td><?php echo number_format($row['total_qabristan']); ?></td>
                     <td><?php echo number_format($row['total_masjid']); ?></td>
                     <td><?php echo number_format($row['total_urs']); ?></td>
-                    <td>
+                    <td class="text-nowrap">
                         <a href="monthly_sheet.php?month=<?php echo str_pad($row['m'],2,'0',STR_PAD_LEFT); ?>&year=<?php echo $row['y']; ?>" class="btn btn-sm btn-primary"><i class="fas fa-edit"></i> دیکھیں/ترمیم</a>
-                        <a href="monthly_sheet.php?month=<?php echo str_pad($row['m'],2,'0',STR_PAD_LEFT); ?>&year=<?php echo $row['y']; ?>&print=1" class="btn btn-sm btn-info" target="_blank"><i class="fas fa-print"></i> پرنٹ</a>
+                        <button type="button" onclick="tanzeemPrintUrl('monthly_sheet.php?month=<?php echo str_pad($row['m'],2,'0',STR_PAD_LEFT); ?>&year=<?php echo $row['y']; ?>&print=1', this, event)" class="btn btn-sm btn-info"><i class="fas fa-print"></i> پرنٹ</button>
                         <a href="income.php?delete_month=<?php echo $row['m']; ?>&delete_year=<?php echo $row['y']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('کیا آپ اس مکمل مہینے کا ریکارڈ حذف کرنا چاہتے ہیں؟')"><i class="fas fa-trash"></i> حذف</a>
                     </td>
                 </tr>

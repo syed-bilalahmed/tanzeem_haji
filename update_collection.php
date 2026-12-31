@@ -17,26 +17,32 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $locations = ['darbar', 'andron', 'beron'];
     
     foreach ($locations as $loc) {
-        // Collect Manual Total
         $total_key = $loc . '_total';
-        $manual_total = isset($_POST[$total_key]) && $_POST[$total_key] !== '' ? $_POST[$total_key] : 0;
-        $sql_parts[] = "$total_key = ?";
-        $values[] = $manual_total;
-
+        $manual_total = isset($_POST[$total_key]) && $_POST[$total_key] !== '' ? (float)$_POST[$total_key] : 0;
+        
+        $calc_total = 0;
         foreach ($denoms as $d) {
             $key = $loc . '_' . $d;
-            $val = isset($_POST[$key]) && $_POST[$key] !== '' ? $_POST[$key] : 0;
+            $val = isset($_POST[$key]) && $_POST[$key] !== '' ? (int)$_POST[$key] : 0;
+            $calc_total += ($val * $d);
             
             $sql_parts[] = "$key = ?";
             $values[] = $val;
         }
+
+        if ($manual_total == 0 && $calc_total > 0) {
+            $manual_total = $calc_total;
+        }
+        
+        $sql_parts[] = "$total_key = ?";
+        $values[] = $manual_total;
     }
     
-    // Officials
-    $officials = ['naib_saddar', 'general_secretary', 'joint_secretary', 'information_secretary'];
+    // Officials & Cabinet Signatures
+    $officials = ['sadr', 'finance_secretary', 'naib_saddar', 'general_secretary', 'joint_secretary', 'information_secretary'];
     foreach ($officials as $off) {
         $sql_parts[] = "$off = ?";
-        $values[] = $_POST[$off] ?? '';
+        $values[] = trim($_POST[$off] ?? '');
     }
     
     // Add ID to values for WHERE clause

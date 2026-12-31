@@ -1,124 +1,41 @@
 <?php
-include 'config.php';
+include 'config.php'; // finance_helper.php is already included by config.php
 include 'header.php';
 
-// 1. Filters
-$month = isset($_GET['month']) ? $_GET['month'] : null;
-$year = isset($_GET['year']) ? $_GET['year'] : date('Y');
+// Dashboard defaults to the current month; choosing "Whole Year" sends an empty month.
+$month = array_key_exists('month', $_GET)
+    ? tanzeem_normalize_month($_GET['month'], null)
+    : tanzeem_normalize_month(date('m'));
+$year = tanzeem_normalize_year($_GET['year'] ?? null);
 
-// Base query for current view (filtered or year-to-date)
-$where_c = "YEAR(collection_date) = ?";
-$params_c = [$year];
-if($month) { $where_c .= " AND MONTH(collection_date) = ?"; $params_c[] = $month; }
-
-$where_i = "YEAR(income_date) = ?";
-$params_i = [$year];
-if($month) { $where_i .= " AND MONTH(income_date) = ?"; $params_i[] = $month; }
-
-$where_e = "YEAR(expense_date) = ?";
-$params_e = [$year];
-if($month) { $where_e .= " AND MONTH(expense_date) = ?"; $params_e[] = $month; }
-
-// --- DATA FETCHING FOR STATS ---
-
-// Collections
-$stmt = $pdo->prepare("SELECT * FROM collections WHERE $where_c");
-$stmt->execute($params_c);
-$cols = $stmt->fetchAll();
-$total_col = 0;
-foreach($cols as $col) {
-    // Calc from Denoms
-    $calc = 0;
-    $calc += (($col['darbar_5000'] ?? 0)*5000) + (($col['darbar_1000'] ?? 0)*1000) + (($col['darbar_500'] ?? 0)*500) + (($col['darbar_100'] ?? 0)*100) + (($col['darbar_50'] ?? 0)*50) + (($col['darbar_20'] ?? 0)*20) + (($col['darbar_10'] ?? 0)*10);
-    $calc += (($col['andron_5000'] ?? 0)*5000) + (($col['andron_1000'] ?? 0)*1000) + (($col['andron_500'] ?? 0)*500) + (($col['andron_100'] ?? 0)*100) + (($col['andron_50'] ?? 0)*50) + (($col['andron_20'] ?? 0)*20) + (($col['andron_10'] ?? 0)*10);
-    $calc += (($col['beron_5000'] ?? 0)*5000) + (($col['beron_1000'] ?? 0)*1000) + (($col['beron_500'] ?? 0)*500) + (($col['beron_100'] ?? 0)*100) + (($col['beron_50'] ?? 0)*50) + (($col['beron_20'] ?? 0)*20) + (($col['beron_10'] ?? 0)*10);
-    
-    // Manual
-    $man = ($col['darbar_total']??0) + ($col['andron_total']??0) + ($col['beron_total']??0);
-    
-    $total_col += ($man > 0) ? $man : $calc;
+$year_summary = tanzeem_year_financial_summary($pdo, $year);
+if ($month) {
+    $period_summary = tanzeem_month_financial_summary($pdo, $month, $year);
+} else {
+    $period_summary = $year_summary;
 }
 
-// Income/Expense (Filtered)
-$stmt = $pdo->prepare("SELECT SUM(amount + dargah_fund + qabristan_fund + masjid_fund + urs_fund) as total FROM incomes WHERE $where_i");
-$stmt->execute($params_i);
-$inc_val = $stmt->fetch()['total'] ?? 0;
-
-$stmt = $pdo->prepare("SELECT SUM(amount + dargah_fund + qabristan_fund + masjid_fund + urs_fund) as total FROM expenses WHERE $where_e");
-$stmt->execute($params_e);
-$exp_val = $stmt->fetch()['total'] ?? 0;
-
-// All Time Totals (For Capital)
-// All Time Totals (For Capital) - UNFILTERED (Global)
-// Formula: Income - Expense (Collections excluded from Capital as per user request)
-$st = $pdo->query("SELECT SUM(amount + dargah_fund + qabristan_fund + masjid_fund + urs_fund) as total FROM incomes");
-$all_inc = $st->fetch()['total'] ?: 0;
-
-$st = $pdo->query("SELECT SUM(amount + dargah_fund + qabristan_fund + masjid_fund + urs_fund) as total FROM expenses");
-$all_exp = $st->fetch()['total'] ?: 0;
-
-$total_capital = $all_inc - $all_exp;
+$fresh_inc = $month ? ($period_summary['income_fresh'] ?? 0) : ($year_summary['income_total'] ?? 0);
+$total_inc = $month ? ($period_summary['income_total'] ?? 0) : ($year_summary['income_total'] ?? 0);
+$exp_val   = $period_summary['expense_total'] ?? 0;
+$net_bal   = $month ? ($period_summary['month_end_balance'] ?? 0) : ($year_summary['net'] ?? 0);
+$final_year_bal = $year_summary['dec_remaining'] ?? $year_summary['net'];
 
 // --- CHART DATA (Annual Trend) ---
 $labels = []; $data_col = []; $data_inc = []; $data_exp = []; $data_running = [];
-$running_sum = 0;
+$running_sum = tanzeem_ledger_net_before_year($pdo, $year);
 
-// Get cumulative balance up to start of year
-$st = $pdo->prepare("SELECT SUM(amount + dargah_fund + qabristan_fund + masjid_fund + urs_fund) as total FROM incomes WHERE YEAR(income_date) < ?");
-$st->execute([$year]);
-$pre_inc = $st->fetch()['total'] ?: 0;
-$st = $pdo->prepare("SELECT SUM(amount + dargah_fund + qabristan_fund + masjid_fund + urs_fund) as total FROM expenses WHERE YEAR(expense_date) < ?");
-$st->execute([$year]);
-$pre_exp = $st->fetch()['total'] ?: 0;
-$st = $pdo->prepare("SELECT * FROM collections WHERE YEAR(collection_date) < ?");
-$st->execute([$year]);
-$pre_col = 0;
-while($col = $st->fetch()) {
-    $calc = 0;
-    $calc += (($col['darbar_5000'] ?? 0)*5000) + (($col['darbar_1000'] ?? 0)*1000) + (($col['darbar_500'] ?? 0)*500) + (($col['darbar_100'] ?? 0)*100) + (($col['darbar_50'] ?? 0)*50) + (($col['darbar_20'] ?? 0)*20) + (($col['darbar_10'] ?? 0)*10);
-    $calc += (($col['andron_5000'] ?? 0)*5000) + (($col['andron_1000'] ?? 0)*1000) + (($col['andron_500'] ?? 0)*500) + (($col['andron_100'] ?? 0)*100) + (($col['andron_50'] ?? 0)*50) + (($col['andron_20'] ?? 0)*20) + (($col['andron_10'] ?? 0)*10);
-    $calc += (($col['beron_5000'] ?? 0)*5000) + (($col['beron_1000'] ?? 0)*1000) + (($col['beron_500'] ?? 0)*500) + (($col['beron_100'] ?? 0)*100) + (($col['beron_50'] ?? 0)*50) + (($col['beron_20'] ?? 0)*20) + (($col['beron_10'] ?? 0)*10);
-    
-    $man = ($col['darbar_total']??0) + ($col['andron_total']??0) + ($col['beron_total']??0);
-    $pre_col += ($man > 0) ? $man : $calc;
-}
-$running_sum = ($pre_col + $pre_inc) - $pre_exp;
-
-for($m=1; $m<=12; $m++) {
-    $labels[] = date('F', mktime(0, 0, 0, $m, 1));
-    
-    // Monthly Collection
-    $st = $pdo->prepare("SELECT * FROM collections WHERE MONTH(collection_date) = ? AND YEAR(collection_date) = ?");
-    $st->execute([$m, $year]);
-    $m_col = 0;
-    while($col = $st->fetch()) {
-        $calc = 0;
-        $calc += (($col['darbar_5000'] ?? 0)*5000) + (($col['darbar_1000'] ?? 0)*1000) + (($col['darbar_500'] ?? 0)*500) + (($col['darbar_100'] ?? 0)*100) + (($col['darbar_50'] ?? 0)*50) + (($col['darbar_20'] ?? 0)*20) + (($col['darbar_10'] ?? 0)*10);
-        $calc += (($col['andron_5000'] ?? 0)*5000) + (($col['andron_1000'] ?? 0)*1000) + (($col['andron_500'] ?? 0)*500) + (($col['andron_100'] ?? 0)*100) + (($col['andron_50'] ?? 0)*50) + (($col['andron_20'] ?? 0)*20) + (($col['andron_10'] ?? 0)*10);
-        $calc += (($col['beron_5000'] ?? 0)*5000) + (($col['beron_1000'] ?? 0)*1000) + (($col['beron_500'] ?? 0)*500) + (($col['beron_100'] ?? 0)*100) + (($col['beron_50'] ?? 0)*50) + (($col['beron_20'] ?? 0)*20) + (($col['beron_10'] ?? 0)*10);
-        
-        $man = ($col['darbar_total']??0) + ($col['andron_total']??0) + ($col['beron_total']??0);
-        $m_col += ($man > 0) ? $man : $calc;
-    }
-    $data_col[] = $m_col;
-    
-    // Monthly Income/Expense
-    $st = $pdo->prepare("SELECT SUM(amount) as total FROM incomes WHERE MONTH(income_date) = ? AND YEAR(income_date) = ?");
-    $st->execute([$m, $year]);
-    $m_inc = $st->fetch()['total'] ?: 0;
-    $data_inc[] = $m_inc;
-    
-    $st = $pdo->prepare("SELECT SUM(amount) as total FROM expenses WHERE MONTH(expense_date) = ? AND YEAR(expense_date) = ?");
-    $st->execute([$m, $year]);
-    $m_exp = $st->fetch()['total'] ?: 0;
-    $data_exp[] = $m_exp;
-    
-    $running_sum += ($m_col + $m_inc) - $m_exp;
+foreach ($year_summary['months'] as $month_summary) {
+    $labels[] = $month_summary['name'];
+    $data_col[] = $month_summary['collection_total'];
+    $data_inc[] = $month_summary['income_total'];
+    $data_exp[] = $month_summary['expense_total'];
+    $running_sum += $month_summary['net'];
     $data_running[] = $running_sum;
 }
 ?>
 
-<?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+<?php if(is_admin() || has_role('manager') || has_role('accountant') || has_permission('reports') || has_permission('ledger')): ?>
 <div class="row mb-4 align-items-center no-print">
     <div class="col-md-5">
         <h2 class="section-title mb-0">ڈیش بورڈ (Dashboard)</h2>
@@ -126,11 +43,11 @@ for($m=1; $m<=12; $m++) {
     <div class="col-md-7 d-flex justify-content-end gap-2">
         <form class="d-flex gap-2">
             <select name="month" class="form-control form-control-sm">
-                <option value="">پورے سال کا (Whole Year)</option>
+                <option value="" <?php echo !$month ? 'selected' : ''; ?>>پورے سال کا (Whole Year)</option>
                 <?php for($m=1;$m<=12;$m++) echo "<option value='".str_pad($m,2,'0',STR_PAD_LEFT)."' ".($month==str_pad($m,2,'0',STR_PAD_LEFT)?'selected':'').">".date('M',mktime(0,0,0,$m,1))."</option>"; ?>
             </select>
             <select name="year" class="form-control form-control-sm">
-                <?php for($y=2024;$y<=2030;$y++) echo "<option value='$y' ".($year==$y?'selected':'').">$y</option>"; ?>
+                <?php for($y=2024;$y<=2050;$y++) echo "<option value='$y' ".($year==$y?'selected':'').">$y</option>"; ?>
             </select>
             <button type="submit" class="btn btn-sm btn-dark">فلٹر</button>
         </form>
@@ -139,57 +56,117 @@ for($m=1; $m<=12; $m++) {
     </div>
 </div>
 
+<!-- Quick Actions Bar -->
+<div class="card shadow-sm p-3 mb-4 no-print" style="border-radius: 10px; background: #ffffff;">
+    <h6 class="fw-bold mb-2 text-dark"><i class="fas fa-bolt text-warning me-1"></i> فوری اقدامات (Quick Actions):</h6>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="add_collection.php" class="btn btn-outline-success btn-sm"><i class="fas fa-plus-circle me-1"></i> نیا چندہ (Add Collection)</a>
+        <a href="monthly_sheet.php" class="btn btn-outline-primary btn-sm"><i class="fas fa-calendar-plus me-1"></i> نیا کھاتہ (New Sheet)</a>
+        <a href="generate_rent_receipts_batch.php" class="btn btn-outline-info btn-sm"><i class="fas fa-receipt me-1"></i> کرایہ رسیدیں (Batch Rent)</a>
+        <a href="year_report.php?year=<?php echo $year; ?>" class="btn btn-outline-secondary btn-sm"><i class="fas fa-file-invoice me-1"></i> سالانہ رپورٹ (Yearly Report)</a>
+        <a href="details.php" class="btn btn-outline-warning text-dark btn-sm"><i class="fas fa-book me-1"></i> رہنمائی (Documentation)</a>
+        <a href="backup.php" class="btn btn-outline-dark btn-sm"><i class="fas fa-database me-1"></i> بیک اپ (Backup)</a>
+    </div>
+</div>
+
 <div class="print-only mb-4">
     <?php if(function_exists('get_org_header')) get_org_header("ڈیش بورڈ رپورٹ", ($month ? date('F', mktime(0,0,0, (int)$month, 1)) . " " : "") . $year); ?>
 </div>
 
 <div class="stats-grid mb-4">
-    <div class="stat-card blue">
-        <h3>کل چندہ (Total Collections)</h3>
-        <div class="value"><?php echo number_format($total_col); ?></div>
-        <div class="small text-white-50">منتخب مدت کے لئے</div>
-    </div>
-    <div class="stat-card green">
-        <h3>کل آمدن (Total Income)</h3>
-        <div class="value"><?php echo number_format($inc_val); ?></div>
-        <div class="small text-white-50">بشمول تمام فنڈز</div>
-    </div>
-    <div class="stat-card red">
-        <h3>کل اخراجات (Total Expenses)</h3>
-        <div class="value"><?php echo number_format($exp_val); ?></div>
-        <div class="small text-white-50">بشمول تمام فنڈز</div>
-    </div>
-    
-    <!-- Period Balance Card -->
-    <?php $period_balance = $inc_val - $exp_val; ?>
-    <div class="stat-card" style="background: linear-gradient(135deg, #6610f2, #520dc2);">
-        <h3>بچت / خسارہ (Balance)</h3>
-        <div class="value"><?php echo number_format($period_balance); ?></div>
-        <div class="small text-white-50">آمدنی - اخراجات (Selected Period)</div>
+    <!-- 1. Fresh Income Card -->
+    <div class="stat-card" style="background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: white; border: none; border-radius: 16px; padding: 22px;">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h3 class="text-white fw-bold mb-0" style="font-family: 'Jameel Noori Nastaleeq', serif; font-size: 1.4rem;">
+                <?php echo $month ? "خالص آمدن (" . date('M', mktime(0,0,0,(int)$month,1)) . ")" : "سالانہ خالص آمدن ($year)"; ?>
+            </h3>
+            <i class="fas fa-wallet fs-2 text-white-50"></i>
+        </div>
+        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($fresh_inc); ?></div>
+        <div class="small text-white-50">Fresh Income (<?php echo $month ? "Monthly" : "Yearly"; ?>)</div>
     </div>
 
-    <div class="stat-card orange">
-        <h3>میزان (Net Capital)</h3>
-        <div class="value"><?php echo number_format($total_capital); ?></div>
-        <div class="small text-white-50">مجموعی بینک و کیش بیلنس</div>
+    <!-- 2. Expenses Card -->
+    <div class="stat-card" style="background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); color: white; border: none; border-radius: 16px; padding: 22px;">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h3 class="text-white fw-bold mb-0" style="font-family: 'Jameel Noori Nastaleeq', serif; font-size: 1.4rem;">
+                <?php echo $month ? "اخراجات (" . date('M', mktime(0,0,0,(int)$month,1)) . ")" : "سالانہ اخراجات ($year)"; ?>
+            </h3>
+            <i class="fas fa-file-invoice-dollar fs-2 text-white-50"></i>
+        </div>
+        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($exp_val); ?></div>
+        <div class="small text-white-50">Total Expenses (<?php echo $month ? "Monthly" : "Yearly"; ?>)</div>
     </div>
-    
+
+    <!-- 3. Net Savings / Change Card (Fresh Income minus Expenses) -->
+    <div class="stat-card" style="background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%); color: white; border: none; border-radius: 16px; padding: 22px;">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h3 class="text-white fw-bold mb-0" style="font-family: 'Jameel Noori Nastaleeq', serif; font-size: 1.4rem;">
+                <?php echo $month ? "خالص بچت (" . date('M', mktime(0,0,0,(int)$month,1)) . ")" : "سالانہ خالص بچت ($year)"; ?>
+            </h3>
+            <i class="fas fa-chart-line fs-2 text-white-50"></i>
+        </div>
+        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($fresh_inc - $exp_val); ?></div>
+        <div class="small text-white-50">Net Change (Fresh Income - Expenses)</div>
+    </div>
+
+    <!-- 4. Ending Net Capital Balance Card -->
+    <div class="stat-card" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: white; border: none; border-radius: 16px; padding: 22px;">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h3 class="text-white fw-bold mb-0" style="font-family: 'Jameel Noori Nastaleeq', serif; font-size: 1.4rem;">
+                <?php echo $month ? "نیٹ کیپیٹل بقایا (" . date('M', mktime(0,0,0,(int)$month,1)) . ")" : "فائنل بقایا / میزان ($year)"; ?>
+            </h3>
+            <i class="fas fa-piggy-bank fs-2 text-white-50"></i>
+        </div>
+        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($net_bal); ?></div>
+        <div class="small text-white-50">Ending Net Capital Balance</div>
+    </div>
+
+    <!-- 5. Additional Detail Card (Only shown when month is selected) -->
+    <?php if($month): ?>
+    <div class="stat-card" style="background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); color: white; border: none; border-radius: 16px; padding: 22px;">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+            <h3 class="text-white fw-bold mb-0" style="font-family: 'Jameel Noori Nastaleeq', serif; font-size: 1.4rem;">
+                کل دستیاب آمدن (مع بقایا)
+            </h3>
+            <i class="fas fa-coins fs-2 text-white-50"></i>
+        </div>
+        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($total_inc); ?></div>
+        <div class="small text-white-50">Starting Bal + Fresh Income</div>
+    </div>
+    <?php endif; ?>
+
     <!-- Funeral Stats -->
     <?php
-    // Total Deaths
-    $stmt_fun = $pdo->prepare("SELECT count(*) as total_deaths, SUM(digging + tea + truck + other) as total_expense FROM funeral_records WHERE year = ?");
-    $stmt_fun->execute([$year]); 
+    // Total Deaths (Respecting Month)
+    $where_f = "year = ?";
+    $params_f = [$year];
+    if ($month) { $where_f .= " AND MONTH(death_date) = ?"; $params_f[] = $month; }
+
+    $stmt_fun = $pdo->prepare("SELECT count(*) as total_deaths, SUM(digging + tea + truck + other) as total_expense FROM funeral_records WHERE $where_f");
+    $stmt_fun->execute($params_f);
     $fun_stats = $stmt_fun->fetch(PDO::FETCH_ASSOC);
     $fun_expense = $fun_stats['total_expense'] ?: 0;
 
-    // Returned Amount
-    $stmt_ret = $pdo->prepare("SELECT (ret_digging + ret_tea + ret_truck + ret_other) as total_return FROM funeral_year_summary WHERE year = ?");
-    $stmt_ret->execute([$year]);
-    $fun_return = $stmt_ret->fetchColumn() ?: 0;
+    // Returned Amount (Optimized for both Year and Month)
+    if ($month) {
+        $stmt_ret = $pdo->prepare("SELECT SUM(digging + tea + truck + other) as total_return
+                                   FROM funeral_records
+                                   WHERE is_returned = 1 AND MONTH(death_date) = ? AND YEAR(death_date) = ?");
+        $stmt_ret->execute([$month, $year]);
+        $fun_return = $stmt_ret->fetchColumn() ?: 0;
+    } else {
+        $stmt_ret = $pdo->prepare("SELECT (ret_digging + ret_tea + ret_truck + ret_other) as total_return
+                                   FROM funeral_year_summary WHERE year = ?");
+        $stmt_ret->execute([$year]);
+        $fun_return = $stmt_ret->fetchColumn() ?: 0;
+    }
     ?>
-    <div class="stat-card" style="background: linear-gradient(135deg, #1f2937, #111827); color:white;">
-        <h3 class="d-flex justify-content-between mb-3"><span>تجہیز و تکفین</span> <i class="fas fa-praying-hands opacity-50"></i></h3>
-        
+    <div class="stat-card" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color:white; border: none; border-radius: 16px; padding: 22px;">
+        <h3 class="d-flex justify-content-between align-items-center mb-3" style="font-family: 'Jameel Noori Nastaleeq', serif; font-size: 1.4rem;">
+            <span>تجہیز و تکفین</span> <i class="fas fa-hand-holding-heart text-warning fs-3 opacity-75"></i>
+        </h3>
+
         <div class="d-flex justify-content-between align-items-end mb-2">
              <div>
                 <div class="value"><?php echo $fun_stats['total_deaths']; ?></div>
@@ -200,9 +177,9 @@ for($m=1; $m<=12; $m++) {
                 <div class="small text-white-50">Net: <?php echo number_format($fun_expense - $fun_return); ?></div>
              </div>
         </div>
-        
+
         <div class="small text-white-50 border-top pt-2 mt-1 border-secondary d-flex justify-content-between">
-            <span>Return: <?php echo number_format($fun_return); ?></span>
+            <span><?php echo $month ? 'Monthly' : 'Yearly'; ?> Return: <?php echo number_format($fun_return); ?></span>
             <a href="funeral_record.php" class="text-white text-decoration-none">تفصیل <i class="fas fa-arrow-right ms-1"></i></a>
         </div>
     </div>
@@ -307,13 +284,69 @@ new Chart(document.getElementById('flowChart'), {
 </script>
 
 <?php else: ?>
-<div class="row mt-5">
-    <div class="col-12 text-center">
-        <img src="logo.jpeg" alt="Logo" style="height: 120px; margin-bottom: 20px;">
-        <h2 class="mb-4" style="font-family: 'Jameel Noori Nastaleeq', 'Arial', sans-serif;">خوش آمدید (Welcome)</h2>
-        <p class="lead text-muted">Please select an option from the sidebar to start your work.</p>
-        <p class="lead text-muted" style="font-family: 'Jameel Noori Nastaleeq', 'Arial', sans-serif;">اپنا کام شروع کرنے کے لیے براہ کرم سائیڈ بار سے ایک آپشن منتخب کریں۔</p>
+<div class="row mt-4">
+    <div class="col-12 text-center mb-4">
+        <img src="logo.jpeg" alt="Logo" style="height: 100px; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 15px;">
+        <h2 class="mb-1" style="font-family: 'Jameel Noori Nastaleeq', 'Arial', sans-serif;">خوش آمدید، <?php echo htmlspecialchars($_SESSION['username'] ?? 'User'); ?></h2>
+        <p class="text-muted">آپ کے تفویض کردہ ماڈیولز نیچے درج ہیں۔ براؤز کرنے کے لیے کسی بھی آپشن پر کلک کریں۔</p>
     </div>
+</div>
+
+<div class="row g-3 justify-content-center mb-5">
+    <?php if(has_permission('collections')): ?>
+    <div class="col-md-4 col-sm-6">
+        <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #e8f5e9;">
+            <i class="fas fa-layer-group fa-3x text-success mb-3"></i>
+            <h4 class="fw-bold">چندہ (Collections)</h4>
+            <p class="text-muted small">چندہ اندراج اور ریکارڈز کا انتظام</p>
+            <a href="collections.php" class="btn btn-success mt-auto"><i class="fas fa-arrow-right me-1"></i> کھولیں (Open)</a>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if(has_permission('notices')): ?>
+    <div class="col-md-4 col-sm-6">
+        <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #e0f2fe;">
+            <i class="fas fa-bullhorn fa-3x text-info mb-3"></i>
+            <h4 class="fw-bold">نوٹیفکیشن (Notices)</h4>
+            <p class="text-muted small">اعلانات اور نوٹیفکیشن ریکارڈز</p>
+            <a href="notices.php" class="btn btn-info text-white mt-auto"><i class="fas fa-arrow-right me-1"></i> کھولیں (Open)</a>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if(has_permission('funeral')): ?>
+    <div class="col-md-4 col-sm-6">
+        <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #f3e8ff;">
+            <i class="fas fa-praying-hands fa-3x text-purple mb-3" style="color: #7e22ce;"></i>
+            <h4 class="fw-bold">تجہیز و تکفین (Funeral)</h4>
+            <p class="text-muted small">کفن دفن اور ایمبولینس سروس ریکارڈز</p>
+            <a href="funeral_record.php" class="btn btn-dark mt-auto"><i class="fas fa-arrow-right me-1"></i> کھولیں (Open)</a>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if(has_permission('salaries')): ?>
+    <div class="col-md-4 col-sm-6">
+        <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #fef3c7;">
+            <i class="fas fa-money-check-alt fa-3x text-warning mb-3"></i>
+            <h4 class="fw-bold">ماہانہ تنخواہ (Salaries)</h4>
+            <p class="text-muted small">ملازمین کی تنخواہیں اور واؤچرز</p>
+            <a href="salaries.php" class="btn btn-warning mt-auto"><i class="fas fa-arrow-right me-1"></i> کھولیں (Open)</a>
+        </div>
+    </div>
+    <?php endif; ?>
+
+    <?php if(has_permission('rents')): ?>
+    <div class="col-md-4 col-sm-6">
+        <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #fef2f2;">
+            <i class="fas fa-store fa-3x text-danger mb-3"></i>
+            <h4 class="fw-bold">دکانوں کا کرایہ (Shop Rents)</h4>
+            <p class="text-muted small">دکانداروں کے کرائے اور رسیدیں</p>
+            <a href="rents_detail.php" class="btn btn-danger mt-auto"><i class="fas fa-arrow-right me-1"></i> کھولیں (Open)</a>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 <?php endif; ?>
 

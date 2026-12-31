@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS collections (
     general_secretary VARCHAR(255) DEFAULT '',
     joint_secretary VARCHAR(255) DEFAULT '',
     information_secretary VARCHAR(255) DEFAULT '',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_collections_collection_date (collection_date)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS incomes (
@@ -29,8 +30,15 @@ CREATE TABLE IF NOT EXISTS incomes (
     income_date DATE NOT NULL,
     title VARCHAR(255) NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
+    dargah_fund DECIMAL(10, 2) DEFAULT 0,
+    qabristan_fund DECIMAL(10, 2) DEFAULT 0,
+    masjid_fund DECIMAL(10, 2) DEFAULT 0,
+    urs_fund DECIMAL(10, 2) DEFAULT 0,
     category VARCHAR(255) DEFAULT '',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    is_fixed TINYINT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_incomes_income_date (income_date),
+    KEY idx_incomes_category (category)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 
 CREATE TABLE IF NOT EXISTS expenses (
@@ -38,6 +46,13 @@ CREATE TABLE IF NOT EXISTS expenses (
     expense_date DATE NOT NULL,
     title VARCHAR(255) NOT NULL,
     amount DECIMAL(10, 2) NOT NULL,
+    dargah_fund DECIMAL(10, 2) DEFAULT 0,
+    qabristan_fund DECIMAL(10, 2) DEFAULT 0,
+    masjid_fund DECIMAL(10, 2) DEFAULT 0,
+    urs_fund DECIMAL(10, 2) DEFAULT 0,
     category VARCHAR(255) DEFAULT '',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    is_fixed TINYINT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_expenses_expense_date (expense_date),
+    KEY idx_expenses_category (category)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;

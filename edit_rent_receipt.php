@@ -1,6 +1,9 @@
 <?php
 include 'config.php';
-include 'auth_session.php';
+include_once 'auth_session.php';
+if (!has_permission('rents_edit')) {
+    die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to edit rent receipts.</div>");
+}
 include 'header.php';
 
 function parse_month_year_value($value) {

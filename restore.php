@@ -2,10 +2,7 @@
 include 'config.php';
 include 'auth_session.php';
 
-// Admin only
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    die("Access Denied.");
-}
+require_role('admin');
 
 $message = '';
 $error = '';
@@ -66,8 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['sql_file'])) {
 include 'header.php';
 ?>
 
-<div class="card" style="margin:20px; max-width: 700px;">
-    <h2 class="section-title"><i class="fas fa-trash-restore"></i> ریسٹور بیک اپ (Restore Backup)</h2>
+<div class="card mx-auto" style="max-width: 700px;">
+    <div class="tanzeem-page-topbar mb-2">
+        <h2 class="section-title mb-0"><i class="fas fa-trash-restore"></i> ریسٹور بیک اپ (Restore Backup)</h2>
+        <a href="dashboard.php" class="btn btn-outline-secondary btn-sm tanzeem-back-btn"><i class="fas fa-arrow-left"></i> واپس (Back)</a>
+    </div>
 
     <?php if ($message): ?>
         <div class="alert alert-success"><?php echo $message; ?></div>

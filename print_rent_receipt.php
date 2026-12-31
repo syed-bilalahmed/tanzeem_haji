@@ -1,5 +1,9 @@
 <?php
 include 'config.php';
+include_once 'auth_session.php';
+if (!has_permission('rents')) {
+    die("Access Denied.");
+}
 
 if (!isset($_GET['id'])) {
     die("Invalid request - ID not found.");
@@ -49,7 +53,7 @@ function renderReceipt($type, $receipt, $formatted_date) {
                 <h1>تنظیم حضرت حاجی بہادرؒ، کوہاٹ</h1>
                 <h2>دکان کرایہ کی رسید</h2>
             </div>
-            <div style="width: 50px;"></div>
+            <div style="width: 60px;"></div>
         </div>
         
         <div class="receipt-meta">
@@ -83,6 +87,7 @@ function renderReceipt($type, $receipt, $formatted_date) {
     <meta charset="UTF-8">
     <title>کرایہ رسید #<?php echo $receipt['id']; ?></title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+    <script src="print_helper.js?v=1"></script>
     <style>
         body {
             font-family: 'Noto Nastaliq Urdu', serif;
@@ -101,20 +106,21 @@ function renderReceipt($type, $receipt, $formatted_date) {
             box-shadow: 0 0 10px rgba(0,0,0,0.1);
             display: flex;
             flex-direction: column;
-            justify-content: space-around; /* Distribute space evenly */
+            justify-content: space-between;
         }
         .receipt-section {
-            height: 46%; /* Slightly less than half to ensure no overflow */
+            height: 48%;
             box-sizing: border-box;
             position: relative;
             background: #fff;
             display: flex;
             flex-direction: column;
+            justify-content: flex-start;
         }
         .cut-line {
             height: 0;
             border-top: 1px dashed #999;
-            margin: 0; /* Kept minimal */
+            margin: 0;
             position: relative;
         }
         .cut-line::after {
@@ -147,12 +153,12 @@ function renderReceipt($type, $receipt, $formatted_date) {
             justify-content: space-between;
             border-bottom: 2px solid #000;
             padding-bottom: 5px;
-            margin-bottom: 15px; /* Added breathing room */
-            margin-top: 15px; /* Pushed down from top edge slightly */
+            margin-bottom: 12px;
+            margin-top: 10px;
         }
         .header-logo {
-            width: 45px; /* Shrunk logo further */
-            height: 45px;
+            width: 60px;
+            height: 60px;
         }
         .header-text {
             text-align: center;
@@ -160,11 +166,12 @@ function renderReceipt($type, $receipt, $formatted_date) {
         }
         .header-text h1 {
             margin: 0;
-            font-size: 18px; /* Compact title */
+            font-size: 18px;
             color: #000;
+            font-weight: bold;
         }
         .header-text h2 {
-            margin: 0;
+            margin: 2px 0 0 0;
             font-size: 13px; 
             display: inline-block;
             background: #fff;
@@ -174,34 +181,27 @@ function renderReceipt($type, $receipt, $formatted_date) {
         .receipt-meta {
             display: flex;
             justify-content: space-between;
-            margin-bottom: 15px;
+            margin-bottom: 10px;
             font-size: 14px;
         }
         
         .receipt-body {
-            margin: 10px 0 20px 0;
-            /* Removed flex-grow to stop it from pushing signatures to the very bottom */
+            margin: 5px 0 10px 0;
         }
         
         .receipt-paragraph {
             font-size: 16px;
-            line-height: 2.5; 
+            line-height: 2.2; 
             text-align: right;
             width: 100%;
             margin: 0;
         }
         
-        .notes-box {
-            font-size: 13px;
-            margin-top: 5px;
-            color: #444;
-        }
-        
         .signatures {
             display: flex;
             justify-content: space-between;
-            margin-top: 20px; /* Force to be closer instead of auto pushing down */
-            padding-top: 15px; 
+            margin-top: 42px; /* Slightly lowered */
+            padding-top: 8px; 
             padding-bottom: 5px; 
         }
         .sig-box {
@@ -219,16 +219,68 @@ function renderReceipt($type, $receipt, $formatted_date) {
         }
         
         @media print {
-            body { background: white; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            .a4-page { 
+            @page {
+                size: A4;
+                margin: 5mm 6mm;
+            }
+
+            body { 
+                background: white; 
                 margin: 0; 
                 padding: 0; 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact; 
+            }
+            .a4-page { 
+                margin: 0; 
+                padding: 2mm 3mm;
                 box-shadow: none; 
                 width: 100%;
-                min-height: 100%;
-                page-break-after: always;
+                height: 280mm;
+                min-height: 0;
+                max-height: 284mm;
+                overflow: hidden;
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                break-after: avoid !important;
+                page-break-after: avoid !important;
             }
-            .no-print { display: none; }
+            .receipt-section {
+                flex: 0 0 48%;
+                height: 48%;
+                min-height: 48%;
+                overflow: hidden;
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+            }
+            .cut-line {
+                margin: 0;
+            }
+            .receipt-header {
+                margin-top: 8px;
+                margin-bottom: 10px;
+                padding-bottom: 4px;
+            }
+            .receipt-meta {
+                margin-bottom: 8px;
+            }
+            .receipt-body {
+                margin: 4px 0 8px 0;
+            }
+            .receipt-paragraph {
+                line-height: 2.2;
+            }
+            .signatures {
+                margin-top: 40px !important; /* Slightly lowered */
+                padding-top: 6px;
+                padding-bottom: 4px;
+            }
+            .no-print { display: none !important; }
         }
         
         .print-controls {
@@ -249,16 +301,22 @@ function renderReceipt($type, $receipt, $formatted_date) {
         }
         .btn-print { background: #0d6efd; }
         .btn-print:hover { background: #0b5ed7; }
+        .btn-back {
+            background: #198754;
+            text-decoration: none;
+            display: inline-block;
+            margin-left: 10px;
+        }
+        .btn-back:hover { background: #157347; color: #fff; }
         .btn-close { background: #6c757d; margin-right: 10px; }
         .btn-close:hover { background: #5c636a; }
     </style>
 </head>
 <body>
     <div class="no-print print-controls">
-        <button onclick="window.print()" class="btn btn-print">پرنٹ کریں (Print)</button>
-        <a href="edit_rent_receipt.php?id=<?php echo $id; ?>" class="btn" style="background: #ffc107; color: #000; text-decoration: none; margin-right: 10px;">ترمیم (Edit)</a>
-        <a href="delete_rent_receipt.php?id=<?php echo $id; ?>" class="btn" style="background: #dc3545; color: #fff; text-decoration: none; margin-right: 10px;" onclick="return confirm('کیا آپ واقعی یہ رسید ڈیلیٹ کرنا چاہتے ہیں؟');">ڈیلیٹ (Delete)</a>
-        <button onclick="window.close()" class="btn btn-close" style="margin-right: 10px;">بند کریں</button>
+        <a href="rents_detail.php" onclick="return tanzeemGoBack('rents_detail.php', event)" class="btn btn-back">واپس (Back)</a>
+        <button type="button" onclick="tanzeemPrintCurrentPage()" class="btn btn-print">پرنٹ کریں (Print)</button>
+        <button type="button" onclick="window.close()" class="btn btn-close">بند کریں</button>
     </div>
 
     <div class="a4-page">

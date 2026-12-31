@@ -2,8 +2,7 @@
 include 'config.php';
 include 'auth_session.php'; // Ensure user is logged in
 
-// Check if admin/authorized user
-if(!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+if (!has_permission('rents_edit')) {
     die("Access Denied.");
 }
 

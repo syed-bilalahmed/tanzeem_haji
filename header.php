@@ -11,10 +11,12 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     
-    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.jsdelivr.net/npm/jameel-noori@1.1.2/jameel-noori.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=2">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Chart.js for Dashboard Graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="print_helper.js?v=1"></script>
 </head>
 <body<?php echo !empty($GLOBALS['screen_preview_mode']) ? ' class="screen-preview-mode"' : ''; ?>>
     <div class="main-wrapper">
@@ -24,10 +26,22 @@
                 var parents = document.querySelectorAll(".nav-parent");
                 parents.forEach(function (parent) {
                     parent.addEventListener("click", function () {
-                        // Toggle logic
                         var group = this.parentElement;
                         group.classList.toggle("active");
                     });
+                });
+
+                // Highlight current page link and keep its parent sidebar group open
+                var currentPath = (window.location.pathname.split('/').pop() || 'dashboard.php').toLowerCase();
+                document.querySelectorAll('.sidebar nav a').forEach(function (link) {
+                    var href = (link.getAttribute('href') || '').split('?')[0].split('/').pop().toLowerCase();
+                    if (href && href === currentPath) {
+                        link.style.background = 'rgba(255,255,255,0.22)';
+                        link.style.fontWeight = 'bold';
+                        link.style.borderRadius = '6px';
+                        var group = link.closest('.nav-group');
+                        if (group) group.classList.add('active');
+                    }
                 });
             });
 
@@ -48,9 +62,7 @@
             <img src="logo.jpeg" alt="Logo" class="sidebar-logo">
             <h2>تنظیم اولاد حاجی بہادر</h2>
             <nav>
-                <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
                 <a href="dashboard.php" class="dashboard-link"><i class="fas fa-tachometer-alt"></i> ڈیش بورڈ (Dashboard)</a>
-                <?php endif; ?>
                 
                 <!-- Collections Group -->
                 <?php if(has_permission('collections')): ?>
@@ -59,7 +71,9 @@
                         <i class="fas fa-layer-group"></i> چندہ (Collections)
                     </div>
                     <div class="nav-children">
+                        <?php if(has_permission('collections_edit')): ?>
                         <a href="add_collection.php" class="nav-sub"><i class="fas fa-plus-circle"></i> نیا اندراج (Add New)</a>
+                        <?php endif; ?>
                         <a href="collections.php" class="nav-sub"><i class="fas fa-list"></i> ریکارڈز (View All)</a>
                     </div>
                 </div>
@@ -72,7 +86,7 @@
                         <i class="fas fa-file-invoice-dollar"></i> کھاتہ (Monthly Ledger)
                     </div>
                     <div class="nav-children">
-                        <a href="monthly_sheet.php" class="nav-sub"><i class="fas fa-calendar-alt"></i> نیا اندراج (New Sheet)</a>
+                        <a href="monthly_sheet.php" class="nav-sub"><i class="fas fa-calendar-alt"></i> ماہانہ کھاتہ (Monthly Sheet)</a>
                         <a href="history.php" class="nav-sub"><i class="fas fa-history"></i> ماہانہ ریکارڈ (History)</a>
                     </div>
                 </div>
@@ -99,7 +113,9 @@
                         <i class="fas fa-bullhorn"></i> نوٹیفکیشن (Notices)
                     </div>
                     <div class="nav-children">
+                        <?php if(has_permission('notices_edit')): ?>
                         <a href="add_notice.php" class="nav-sub"><i class="fas fa-plus-circle"></i> نیا اندراج (Add New)</a>
+                        <?php endif; ?>
                         <a href="notices.php" class="nav-sub"><i class="fas fa-list"></i> ریکارڈز (View All)</a>
                     </div>
                 </div>
@@ -114,6 +130,7 @@
                     <div class="nav-children">
                         <a href="year_report.php" class="nav-sub"><i class="fas fa-file-invoice"></i> سالانہ رپورٹ (Annual)</a>
                         <a href="multi_year_report.php" class="nav-sub"><i class="fas fa-layer-group"></i> کثیر سالانہ (Multi-Year)</a>
+                        <a href="details.php" class="nav-sub"><i class="fas fa-book"></i> نظام کی رہنمائی (Documentation)</a>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -126,8 +143,10 @@
                     </div>
                     <div class="nav-children">
                         <a href="renters.php" class="nav-sub"><i class="fas fa-users"></i> دکاندار (Shopkeepers)</a>
+                        <?php if(has_permission('rents_edit')): ?>
                         <a href="generate_rent_receipt.php" class="nav-sub"><i class="fas fa-receipt"></i> کرایہ رسید (Single Receipt)</a>
                         <a href="generate_rent_receipts_batch.php" class="nav-sub"><i class="fas fa-file-invoice-dollar"></i> ایک ساتھ رسیدیں (Batch Receipts)</a>
+                        <?php endif; ?>
                         <a href="rents_detail.php" class="nav-sub"><i class="fas fa-table"></i> تفصیلات (Rents Detail)</a>
                     </div>
                 </div>
@@ -146,7 +165,7 @@
                 <?php endif; ?>
 
                 <!-- Admin Settings -->
-                <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+                <?php if(is_admin()): ?>
                 <div class="nav-group">
                     <div class="nav-parent">
                         <i class="fas fa-cog"></i> سیٹنگز (Settings)
@@ -154,14 +173,12 @@
                     <div class="nav-children">
                         <a href="admin_shajra.php" class="nav-sub"><i class="fas fa-sitemap"></i> شجرہ نسب مینجمنٹ (Shajra CRUD)</a>
                         <a href="admin_office_bearers.php" class="nav-sub"><i class="fas fa-user-tie"></i> عہدیداران (Office Bearers)</a>
+                        <a href="admin_signature_members.php" class="nav-sub"><i class="fas fa-signature"></i> دستخط ممبران (Signature Members)</a>
                         <a href="admin_settings.php" class="nav-sub"><i class="fas fa-cogs"></i> مین پیج سیٹنگز (Settings)</a>
                         <a href="admin_users.php" class="nav-sub"><i class="fas fa-users-cog"></i> یوزرز مینجمنٹ (Users)</a>
                     </div>
                 </div>
-                <?php endif; ?>
-
                 
-                <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
                 <a href="backup.php" class="dashboard-link" style="margin-top:20px; color:black;"><i class="fas fa-database"></i> ڈیٹا بیس بیک اپ (Backup)</a>
                 <a href="restore.php" class="dashboard-link" style="margin-top:5px; color:black;"><i class="fas fa-trash-restore"></i> ریسٹور بیک اپ (Restore)</a>
                 <?php endif; ?>
@@ -172,7 +189,7 @@
         <div class="content-wrapper">
             <!-- Organization Header (Standard for all pages) -->
             <?php 
-            function get_org_header($title = "", $subtitle = "") {
+            function get_org_header($title = "", $subtitle = "", $show_year = true) {
                 // Priority: $_GET['year'] > $GLOBALS['year'] > date('Y')
                 $year = isset($_GET['year']) ? $_GET['year'] : (isset($GLOBALS['year']) ? $GLOBALS['year'] : date('Y'));
                 
@@ -183,7 +200,7 @@
                 ?>
                 <div class="report-header text-center mb-4" style="border-bottom: 2.5px solid #000; padding: 10px 0 15px; position: relative; width: 100%;">
                     <img src="logo.jpeg" style="width: 75px; height: 75px; position: absolute; right: 0; top: 0;" class="header-logo">
-                    <h1 style="font-size: 28px; margin: 8px 0 0; font-weight: bold; text-align: center; font-family: 'Jameel Noori Nastaleeq', serif;">تنظیم اولاد حضرت حاجی بہادرؒ، کوہاٹ (<?php echo $year; ?>)</h1>
+                    <h1 style="font-size: 28px; margin: 8px 0 0; font-weight: bold; text-align: center; font-family: 'Jameel Noori Nastaleeq', serif;">تنظیم اولاد حضرت حاجی بہادرؒ، کوہاٹ<?php echo $show_year ? " ($year)" : ""; ?></h1>
                     <?php if($title): ?>
                         <h3 style="margin: 8px 0; font-weight:bold; border: 2px solid #000; display: inline-block; padding: 5px 40px; border-radius: 5px; background: #f8f9fa; font-size: 20px;"><?php echo $title; ?></h3>
                     <?php endif; ?>

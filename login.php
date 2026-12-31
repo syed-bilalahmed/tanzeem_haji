@@ -8,27 +8,43 @@ if (isset($_SESSION['user_id'])) {
 }
 
 $error = '';
+$info_msg = '';
+
+if (isset($_GET['msg'])) {
+    if ($_GET['msg'] === 'session_expired') {
+        $info_msg = "آپ کا سیشن غیر فعال رہنے کی وجہ سے ختم ہو چکا ہے۔ برائے مہربانی دوبارہ لاگ ان کریں۔ (Session expired due to inactivity. Please log in again.)";
+    } elseif ($_GET['msg'] === 'account_disabled') {
+        $error = "آپ کا اکاؤنٹ غیر فعال یا حذف ہو چکا ہے۔ (Account disabled or deleted.)";
+    }
+}
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $username = trim($_POST['username']);
-    $password = trim($_POST['password']);
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
 
     if (empty($username) || empty($password)) {
         $error = "برائے مہربانی یوزر نیم اور پاس ورڈ درج کریں۔";
     } else {
-        $stmt = $pdo->prepare("SELECT id, username, password, role, permissions FROM users WHERE username = ?");
-        $stmt->execute([$username]);
-        $user = $stmt->fetch();
+        try {
+            $stmt = $pdo->prepare("SELECT id, username, password, role, permissions FROM users WHERE LOWER(username) = LOWER(?)");
+            $stmt->execute([$username]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        if ($user && password_verify($password, $user['password'])) {
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['role'] = $user['role'];
-            $_SESSION['permissions'] = $user['permissions'];
-            header("Location: dashboard.php");
-            exit();
-        } else {
-            $error = "غلط یوزر نیم یا پاس ورڈ۔";
+            if ($user && password_verify($password, $user['password'])) {
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['username'] = $user['username'];
+                $_SESSION['role'] = $user['role'] ?? 'user';
+                $_SESSION['permissions'] = $user['permissions'] ?? '';
+                $_SESSION['login_time'] = time();
+                $_SESSION['last_activity'] = time();
+                header("Location: dashboard.php");
+                exit();
+            } else {
+                $error = "غلط یوزر نیم یا پاس ورڈ۔";
+            }
+        } catch (PDOException $e) {
+            $error = "لاگ ان میں خرابی پیش آگئی ہے۔ برائے مہربانی دوبارہ کوشش کریں۔";
         }
     }
 }
@@ -120,18 +136,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         <img src="logo.jpeg" alt="Logo" class="login-logo">
         <h3 class="mb-4 fw-bold text-dark">ایڈمن لاگ ان</h3>
         
+        <?php if($info_msg): ?>
+            <div class="alert alert-warning rounded-3 small"><?php echo $info_msg; ?></div>
+        <?php endif; ?>
+
         <?php if($error): ?>
-            <div class="alert alert-danger rounded-3"><?php echo $error; ?></div>
+            <div class="alert alert-danger rounded-3 small"><?php echo $error; ?></div>
         <?php endif; ?>
 
         <form method="POST" action="">
             <div class="mb-3 text-end">
                 <label for="username" class="form-label small text-muted">یوزر نیم</label>
-                <input type="text" class="form-control" id="username" name="username" required placeholder="User Name">
+                <input type="text" class="form-control" id="username" name="username" required placeholder="User Name" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" style="direction: ltr; text-align: left;">
             </div>
             <div class="mb-4 text-end">
                 <label for="password" class="form-label small text-muted">پاس ورڈ</label>
-                <input type="password" class="form-control" id="password" name="password" required placeholder="Password">
+                <input type="password" class="form-control" id="password" name="password" required placeholder="Password" autocomplete="current-password" style="direction: ltr; text-align: left;">
             </div>
             <div class="d-grid gap-2">
                 <button type="submit" class="btn btn-primary">لاگ ان (Login)</button>

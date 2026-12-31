@@ -1,5 +1,9 @@
 <?php
 include 'config.php';
+include_once 'auth_session.php';
+if (!has_permission('ledger')) {
+    die("Access Denied.");
+}
 // Fetch Incomes
 $stmt = $pdo->query("SELECT * FROM incomes ORDER BY income_date ASC"); // Ascending for report usually
 $incomes = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -18,7 +22,9 @@ $totals = [
     <meta charset="UTF-8">
     <title>Income Report</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+    <script src="print_helper.js?v=1"></script>
     <style>
         body { font-family: 'Noto Nastaliq Urdu', serif; background: #fff; direction: rtl; }
         .report-header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding: 20px 0; position: relative; }
@@ -34,8 +40,9 @@ $totals = [
     </style>
 </head>
 <body>
-    <div class="no-print" style="position:fixed; top:10px; right:10px;">
-        <button onclick="window.print()" class="btn btn-primary">پرنٹ کریں (Print)</button>
+    <div class="no-print d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 bg-light border-bottom sticky-top" dir="rtl">
+        <a href="income.php" onclick="return tanzeemGoBack('income.php', event)" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-right"></i> واپس (Back)</a>
+        <button type="button" onclick="tanzeemPrintCurrentPage()" class="btn btn-primary btn-sm"><i class="fas fa-print"></i> پرنٹ کریں (Print)</button>
     </div>
     <div class="container-fluid mt-2">
         <div class="report-header">

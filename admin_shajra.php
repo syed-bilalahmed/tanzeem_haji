@@ -1,6 +1,7 @@
 <?php
 include 'config.php';
 include 'header.php';
+require_role('admin');
 ?>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -106,9 +107,12 @@ $parent_options = $pdo->query("SELECT id, name_ur, name_en FROM shajra_nodes ORD
 ?>
 
 <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-        <h3>شجرہ نسب مینجمنٹ (Family Tree CRUD)</h3>
-        <div>
+    <div class="tanzeem-page-topbar mb-3">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <a href="dashboard.php" class="btn btn-outline-secondary btn-sm tanzeem-back-btn"><i class="fas fa-arrow-left"></i> واپس (Back)</a>
+            <h3 class="mb-0">شجرہ نسب مینجمنٹ (Family Tree CRUD)</h3>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
             <a href="family_tree.php" target="_blank" class="btn btn-outline-primary"><i class="fas fa-eye"></i> شجرہ دیکھیں (View Shajra)</a>
             <button type="button" class="btn btn-success" onclick="showAddForm()"><i class="fas fa-plus"></i> نیا رکن (Add New)</button>
         </div>
@@ -180,7 +184,8 @@ $parent_options = $pdo->query("SELECT id, name_ur, name_en FROM shajra_nodes ORD
         </div>
     </div>
 
-    <table class="table table-hover align-middle mt-3">
+    <div class="table-responsive mt-3">
+    <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
             <tr>
                 <th>ID</th>
@@ -209,6 +214,7 @@ $parent_options = $pdo->query("SELECT id, name_ur, name_en FROM shajra_nodes ORD
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 
     <!-- Pagination Links -->
     <?php if ($total_pages > 1): ?>

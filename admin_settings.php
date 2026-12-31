@@ -1,6 +1,7 @@
 <?php
 include 'config.php';
-include 'header.php'; // Includes auth_session.php, so it's protected
+include 'header.php';
+require_role('admin');
 
 $success = '';
 $error = '';
@@ -45,9 +46,10 @@ while ($row = $stmt->fetch()) {
 
 <div class="row justify-content-center">
     <div class="col-md-10">
-        <div class="card shadow-sm border-0 mt-4 rounded-3">
-            <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0"><i class="fas fa-cogs"></i> مین پیج سیٹنگز (Website Settings)</h5>
+        <div class="card shadow-sm border-0 mt-2 mt-md-4 rounded-3 p-0 overflow-hidden">
+            <div class="card-header bg-dark text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 px-3">
+                <h5 class="mb-0 text-white"><i class="fas fa-cogs"></i> مین پیج سیٹنگز (Website Settings)</h5>
+                <a href="dashboard.php" class="btn btn-outline-light btn-sm tanzeem-back-btn"><i class="fas fa-arrow-left"></i> واپس (Back)</a>
             </div>
             <div class="card-body">
                 <?php if($success): ?>

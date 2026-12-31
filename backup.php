@@ -2,10 +2,7 @@
 include 'config.php';
 include 'auth_session.php';
 
-// Admin only
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
-    die("Access Denied.");
-}
+require_role('admin');
 
 $host = $host; // from config
 $user = $username; // from config

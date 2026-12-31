@@ -1,6 +1,7 @@
 <?php
 include 'config.php';
 include 'header.php';
+require_role('admin');
 
 // Handle Add/Edit/Delete
 $msg = '';
@@ -50,8 +51,11 @@ $members = $pdo->query("SELECT * FROM office_bearers ORDER BY sort_order ASC, id
 ?>
 
 <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-        <h3>انتظامیہ / عہدیداران (Office Bearers)</h3>
+    <div class="tanzeem-page-topbar mb-3">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <a href="dashboard.php" class="btn btn-outline-secondary btn-sm tanzeem-back-btn"><i class="fas fa-arrow-left"></i> واپس (Back)</a>
+            <h3 class="mb-0">انتظامیہ / عہدیداران (Office Bearers)</h3>
+        </div>
         <button type="button" class="btn btn-success" onclick="showAddForm()"><i class="fas fa-plus"></i> نیا اندراج (Add New)</button>
     </div>
 
@@ -140,7 +144,8 @@ $members = $pdo->query("SELECT * FROM office_bearers ORDER BY sort_order ASC, id
         </div>
     </div>
 
-    <table class="table table-hover align-middle mt-3">
+    <div class="table-responsive mt-3">
+    <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
             <tr>
                 <th>Sort</th>
@@ -189,6 +194,7 @@ $members = $pdo->query("SELECT * FROM office_bearers ORDER BY sort_order ASC, id
             <?php endforeach; ?>
         </tbody>
     </table>
+    </div>
 </div>
 
 <script>

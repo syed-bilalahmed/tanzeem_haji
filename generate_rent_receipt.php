@@ -1,5 +1,9 @@
 <?php
 include 'config.php';
+include_once 'auth_session.php';
+if (!has_permission('rents_edit')) {
+    die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to generate rent receipts.</div>");
+}
 include 'header.php';
 
 function parse_month_year_value($value) {
@@ -88,6 +92,10 @@ function get_month_span_inclusive($month_from, $month_to, &$error = null) {
 $stmt = $pdo->query("SELECT * FROM renters WHERE status='active' ORDER BY id ASC");
 $renters = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+$selected_renter_id = isset($_GET['renter_id']) ? intval($_GET['renter_id']) : '';
+$prefill_month_from = isset($_GET['month_from']) ? $_GET['month_from'] : '';
+$prefill_arrears = isset($_GET['arrears']) ? floatval($_GET['arrears']) : 0;
+
 // Handle form submission
 $form_error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -117,7 +125,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     if ($form_error === '' && $insert_stmt->execute([$renter_id, $receipt_date, $receipt_no, $month_from, $month_to, $monthly_rent, $arrears, $total_amount, $received_amount, $remaining_balance, $notes])) {
         $last_id = $pdo->lastInsertId();
-        // Redirect to print page with the ID
         echo "<script>window.location.href='print_rent_receipt.php?id=$last_id';</script>";
         exit;
     } else if ($form_error === '') {
@@ -127,10 +134,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 
 <div class="card" style="max-width:800px; margin:0 auto; padding: 20px;">
+    <div class="tanzeem-page-topbar mb-2">
+        <a href="rents_detail.php" onclick="return tanzeemGoBack('rents_detail.php', event)" class="btn btn-outline-secondary btn-sm tanzeem-back-btn"><i class="fas fa-arrow-right"></i> واپس (Back)</a>
+        <h2 class="section-title mb-0 text-center">دکان کرایہ کی رسید</h2>
+        <div style="width: 75px;" class="d-none d-md-block"></div>
+    </div>
     <?php if($form_error !== ''): ?>
         <div class="alert alert-danger"><?php echo htmlspecialchars($form_error); ?></div>
     <?php endif; ?>
-    <h2 class="section-title text-center">دکان کرایہ کی رسید</h2>
     <p class="text-muted text-center">تفصیلات درج کر کے رسید تیار کریں۔</p>
     
     <form action="" method="POST">
@@ -149,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <select name="renter_id" id="renter_select" class="form-control" required style="font-family: inherit;">
                     <option value="">-- منتخب کریں --</option>
                     <?php foreach($renters as $r): ?>
-                        <option value="<?php echo $r['id']; ?>" data-rent="<?php echo $r['monthly_rent']; ?>">
+                        <option value="<?php echo $r['id']; ?>" data-rent="<?php echo $r['monthly_rent']; ?>" <?php echo $selected_renter_id === intval($r['id']) ? 'selected' : ''; ?>>
                             <?php echo htmlspecialchars($r['shop_no'] . ' - ' . $r['shop_name'] . ' (' . $r['shopkeeper_name'] . ')'); ?>
                         </option>
                     <?php endforeach; ?>
@@ -158,7 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <div class="col-md-6 form-group">
                 <label>مہینہ از:</label>
-                <input type="text" name="month_from" id="month_from" class="form-control" placeholder="مثلاً: مارچ 2026" required>
+                <input type="text" name="month_from" id="month_from" class="form-control" placeholder="مثلاً: مارچ 2026" value="<?php echo htmlspecialchars($prefill_month_from); ?>" required>
             </div>
             
             <div class="col-md-6 form-group">
@@ -180,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             <div class="col-md-12 form-group">
                 <label>پچھلا بقایا (Arrears - Rs):</label>
-                <input type="number" name="arrears" id="arrears" class="form-control" value="0" placeholder="عاریئر (Arrears)">
+                <input type="number" name="arrears" id="arrears" class="form-control" value="<?php echo htmlspecialchars($prefill_arrears); ?>" placeholder="عاریئر (Arrears)">
             </div>
             
             <div class="col-md-12"><hr></div>
@@ -341,6 +352,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // totalAmountInput is readonly, so no input listener needed for it to trigger balance calculation
     
     // Initial calculation on page load
+    if (renterSelect.selectedIndex > 0) {
+        const rent = renterSelect.options[renterSelect.selectedIndex].getAttribute('data-rent');
+        monthlyRentInput.value = rent;
+    }
     calculateTotal();
 </script>
 

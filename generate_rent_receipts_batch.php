@@ -1,6 +1,9 @@
 <?php
 include 'config.php';
-include 'auth_session.php'; // Ensure user is logged in
+include_once 'auth_session.php';
+if (!has_permission('rents_edit')) {
+    die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to generate batch rent receipts.</div>");
+}
 include 'header.php';
 
 function parse_month_year_value($value) {
@@ -188,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 }
 ?>
 
-<div class="container-fluid" style="padding: 20px;">
+<div class="px-0 py-1">
     <?php if($message): ?>
         <div class="alert alert-success"><?php echo $message; ?></div>
     <?php endif; ?>
@@ -196,9 +199,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         <div class="alert alert-danger"><?php echo $error; ?></div>
     <?php endif; ?>
 
-    <div class="card">
-        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-            <h4 class="mb-0">دکانوں کا ایک ساتھ کرایہ شامل کریں (Batch Rent Receipts)</h4>
+    <div class="card p-0 overflow-hidden">
+        <div class="card-header bg-primary text-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 px-3">
+            <h4 class="mb-0 text-white">دکانوں کا ایک ساتھ کرایہ شامل کریں (Batch Rent Receipts)</h4>
+            <a href="rents_detail.php" onclick="return tanzeemGoBack('rents_detail.php', event)" class="btn btn-outline-light btn-sm tanzeem-back-btn"><i class="fas fa-arrow-right"></i> واپس (Back)</a>
         </div>
         <div class="card-body">
             <form action="" method="POST" id="batchForm">

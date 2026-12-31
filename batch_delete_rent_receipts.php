@@ -2,7 +2,7 @@
 include __DIR__ . '/config.php';
 include __DIR__ . '/auth_session.php';
 
-if (!has_permission('salaries_edit') || !isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+if (!has_permission('rents_edit')) {
     die("Access Denied.");
 }
 
