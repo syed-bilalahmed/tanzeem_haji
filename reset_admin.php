@@ -3,12 +3,19 @@
 // SECURITY GUARD: This script resets the admin password.
 // Only accessible from localhost OR with an explicit ADMIN_RESET_KEY env var.
 // =====================================================================
-$allowed_ips = ['127.0.0.1', '::1'];
-$secret_key  = getenv('ADMIN_RESET_KEY') ?: '';
-$caller_ip   = $_SERVER['REMOTE_ADDR'] ?? '';
+$allowed_ips  = ['127.0.0.1', '::1'];
+$secret_key   = getenv('ADMIN_RESET_KEY') ?: '';
+$caller_ip    = $_SERVER['REMOTE_ADDR'] ?? '';
 $provided_key = $_GET['key'] ?? '';
+$is_proxied   = !empty($_SERVER['HTTP_X_FORWARDED_FOR'])
+    || !empty($_SERVER['HTTP_X_REAL_IP'])
+    || !empty($_SERVER['HTTP_X_VERCEL_FORWARDED_FOR'])
+    || !empty($_SERVER['HTTP_FORWARDED']);
+$is_cloud     = (getenv('VERCEL') !== false && getenv('VERCEL') !== '')
+    || (getenv('RAILWAY_ENVIRONMENT') !== false && getenv('RAILWAY_ENVIRONMENT') !== '')
+    || (getenv('DB_HOST') !== false && getenv('DB_HOST') !== '');
 
-$ip_ok  = in_array($caller_ip, $allowed_ips, true);
+$ip_ok  = in_array($caller_ip, $allowed_ips, true) && !$is_proxied && !$is_cloud;
 $key_ok = ($secret_key !== '' && hash_equals($secret_key, (string)$provided_key));
 
 if (!$ip_ok && !$key_ok) {

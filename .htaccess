@@ -1,5 +1,5 @@
 # Security: prevent public access to SQL dumps, setup scripts, Dockerfiles, or hidden files
-<FilesMatch "(^\.|\.sql$|\.md$|\.bat$|\.log$|\.ini$|^Dockerfile|^setup_tables\.php$|^setup_settings\.php$)">
+<FilesMatch "(^\.|\.sql$|\.md$|\.bat$|\.log$|\.ini$|^Dockerfile|^setup_tables\.php$|^setup_settings\.php$|^reset_admin\.php$|^phpdesktop_settings\.json$|^db_columns\.txt$|^exclude_list\.txt$)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
