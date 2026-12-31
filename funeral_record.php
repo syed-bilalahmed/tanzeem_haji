@@ -166,15 +166,18 @@ if (isset($_POST['save_funeral'])) {
     
     if (isset($_POST['records'])) {
         foreach ($_POST['records'] as $r) {
-            $name = trim($r['name']);
+            $name = trim((string)($r['name'] ?? ''));
             if (empty($name) && empty($r['id'])) continue;
+
+            $dd_raw = trim((string)($r['death_date'] ?? ''));
+            $death_date_db = ($dd_raw === '' || $dd_raw === '0000-00-00') ? null : $dd_raw;
 
             if (!empty($r['id'])) {
                 $stmt = $pdo->prepare("UPDATE funeral_records SET year=?, name=?, death_date=?, place=?, kafan_kit=?, digging=?, tea=?, truck=?, other=?, remarks=? WHERE id=?");
-                $stmt->execute([$current_year, $name, $r['death_date'], $r['place'], $r['kafan_kit'], $r['digging'], $r['tea'], $r['truck'], $r['other'], $r['remarks'], $r['id']]);
+                $stmt->execute([$current_year, $name, $death_date_db, $r['place'] ?? '', $r['kafan_kit'] ?? '', $r['digging'] ?: 0, $r['tea'] ?: 0, $r['truck'] ?: 0, $r['other'] ?: 0, $r['remarks'] ?? '', $r['id']]);
             } else {
                 $stmt = $pdo->prepare("INSERT INTO funeral_records (year, name, death_date, place, kafan_kit, digging, tea, truck, other, remarks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$current_year, $name, $r['death_date'], $r['place'], $r['kafan_kit'], $r['digging'], $r['tea'], $r['truck'], $r['other'], $r['remarks']]);
+                $stmt->execute([$current_year, $name, $death_date_db, $r['place'] ?? '', $r['kafan_kit'] ?? '', $r['digging'] ?: 0, $r['tea'] ?: 0, $r['truck'] ?: 0, $r['other'] ?: 0, $r['remarks'] ?? '']);
             }
         }
     }
@@ -245,7 +248,7 @@ $kpi_net = $kpi_expenses - $kpi_returned;
 $period_agg_stmt = $pdo->query(
     "SELECT 
         year AS y,
-        CASE WHEN COALESCE(MONTH(NULLIF(death_date, '0000-00-00')), 1) <= 6 THEN 'H1' ELSE 'H2' END AS half,
+        CASE WHEN death_date IS NULL OR MONTH(death_date) <= 6 THEN 'H1' ELSE 'H2' END AS half,
         COUNT(*) AS deaths,
         SUM(digging + tea + truck + other) AS total_exp,
         SUM(CASE WHEN ret_digging + ret_tea + ret_truck + ret_other > 0 THEN ret_digging + ret_tea + ret_truck + ret_other
