@@ -1,9 +1,11 @@
 <?php
 include 'config.php';
 include 'header.php';
+if (!has_permission('ledger')) { die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to view expenses.</div>"); }
 
 // Handle Delete Month
 if (isset($_GET['delete_month']) && isset($_GET['delete_year'])) {
+    if (!has_permission('ledger_edit')) { die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to delete expenses.</div>"); }
     $m = $_GET['delete_month'];
     $y = $_GET['delete_year'];
     $stmt = $pdo->prepare("DELETE FROM expenses WHERE MONTH(expense_date) = ? AND YEAR(expense_date) = ?");

@@ -12,9 +12,9 @@ $name = $dbname; // from config
 $tables = false;
 $backup_name = false;
 
-set_time_limit(3000); 
-$mysqli = new mysqli($host, $user, $pass, $name); 
-$mysqli->select_db($name); 
+set_time_limit(3000);
+$mysqli = new mysqli($host, $user, $pass, $name, (int)$port);
+$mysqli->select_db($name);
 $mysqli->query("SET NAMES 'utf8'");
 
 $queryTables = $mysqli->query('SHOW TABLES'); 

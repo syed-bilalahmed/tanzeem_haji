@@ -1,6 +1,7 @@
 <?php
 include 'config.php';
 include 'header.php';
+if (!has_permission('ledger')) { die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to view expenses.</div>"); }
 
 // Default to current month/year
 $month = isset($_GET['month']) ? str_pad($_GET['month'], 2, '0', STR_PAD_LEFT) : date('m');
@@ -23,6 +24,7 @@ $fixed_expenses = [
 
 // Handle Saving
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+    if (!has_permission('ledger_edit')) { die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to edit expenses.</div>"); }
     $redirect_month = $month;
     $redirect_year = $year;
 

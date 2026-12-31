@@ -1,6 +1,7 @@
 <?php
 include 'config.php';
 include 'header.php';
+if (!has_permission('ledger_edit')) { die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have permission to add expenses.</div>"); }
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     $date = $_POST['date'];
