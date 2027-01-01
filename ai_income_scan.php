@@ -232,7 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
                     }
                     ksort($yearsTouched);
                     foreach (array_keys($yearsTouched) as $y) {
-                        tanzeem_cascade_carry_over($pdo, 12, (int)$y);
+                        tanzeem_cascade_carry_over($pdo, 12, max((int)$y, (int)date('Y')), true, false);
                     }
 
                     $saveSuccess = [

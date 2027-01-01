@@ -416,9 +416,18 @@ if (!function_exists('get_monthly_net_balances')) {
 }
 
 if (!function_exists('tanzeem_cascade_carry_over')) {
-    function tanzeem_cascade_carry_over(PDO $pdo, $limit_month = 12, $limit_year = null) {
+    function tanzeem_cascade_carry_over(PDO $pdo, $limit_month = 12, $limit_year = null, $force = false, $include_target_month = true) {
         if ($limit_year === null) $limit_year = (int)date('Y');
         $limit_time_val = (int)$limit_year * 12 + (int)$limit_month;
+
+        // Clear all cached cascade flags on explicit writes/forced recalculations
+        if ($force && isset($_SESSION) && is_array($_SESSION)) {
+            foreach (array_keys($_SESSION) as $sk) {
+                if (strpos($sk, 'cascade_co_') === 0) {
+                    unset($_SESSION[$sk]);
+                }
+            }
+        }
 
         // ---- Performance Cache ----
         // cascade_carry_over loops over every month from 2024 to now, running multiple queries each.
@@ -427,7 +436,7 @@ if (!function_exists('tanzeem_cascade_carry_over')) {
         $cache_key = 'cascade_co_' . $limit_month . '_' . $limit_year;
         $cache_ts_key = $cache_key . '_ts';
         $cache_ttl = 300; // 5 minutes
-        if (isset($_SESSION[$cache_key]) && isset($_SESSION[$cache_ts_key])
+        if (!$force && isset($_SESSION[$cache_key]) && isset($_SESSION[$cache_ts_key])
             && (time() - $_SESSION[$cache_ts_key]) < $cache_ttl) {
             return; // Already done recently, skip re-running
         }
@@ -461,7 +470,7 @@ if (!function_exists('tanzeem_cascade_carry_over')) {
             $prev_year_str = strval($prev_year_int);
 
             $has_existing_records = false;
-            if ($loop_month == intval($limit_month) && $loop_year == intval($limit_year)) {
+            if ($include_target_month && $loop_month == intval($limit_month) && $loop_year == intval($limit_year)) {
                 $has_existing_records = true;
             } else {
                 $check_inc = $pdo->prepare("SELECT COUNT(*) FROM incomes WHERE MONTH(income_date) = ? AND YEAR(income_date) = ?");
@@ -550,7 +559,7 @@ if (!function_exists('tanzeem_cascade_carry_over')) {
 
 if (!function_exists('tanzeem_year_financial_summary')) {
     function tanzeem_year_financial_summary(PDO $pdo, $year) {
-        tanzeem_cascade_carry_over($pdo, 12, (int)$year);
+        tanzeem_cascade_carry_over($pdo, 12, (int)$year, false, false);
 
         $months = [];
         $income_funds = tanzeem_empty_fund_summary();

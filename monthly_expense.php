@@ -65,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             }
         }
     }
+    tanzeem_cascade_carry_over($pdo, 12, max((int)$redirect_year, (int)date('Y')), true, false);
     echo "<script>alert('محفوظ ہو گیا'); window.location.href='monthly_expense.php?month=$redirect_month&year=$redirect_year';</script>";
 }
 

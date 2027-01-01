@@ -130,6 +130,7 @@ if (isset($_GET['delete_month']) && isset($_GET['delete_year'])) {
     $y = intval($_GET['delete_year']);
     $pdo->prepare("DELETE FROM incomes WHERE MONTH(income_date) = ? AND YEAR(income_date) = ?")->execute([$m, $y]);
     $pdo->prepare("DELETE FROM expenses WHERE MONTH(expense_date) = ? AND YEAR(expense_date) = ?")->execute([$m, $y]);
+    tanzeem_cascade_carry_over($pdo, 12, max($y, (int)date('Y')), true, false);
     header("Location: history.php?msg=deleted");
     exit;
 }

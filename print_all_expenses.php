@@ -58,8 +58,8 @@ $total = 0;
                 <tr>
                     <td><?php echo $i++; ?></td>
                     <td><?php echo date('d-m-Y', strtotime($exp['expense_date'])); ?></td>
-                    <td><?php echo htmlspecialchars($exp['category']); ?></td>
-                    <td><?php echo htmlspecialchars($exp['details']); ?></td>
+                    <td><?php echo htmlspecialchars($exp['category'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($exp['title'] ?? ($exp['details'] ?? '')); ?></td>
                     <td><strong><?php echo number_format($exp['amount']); ?></strong></td>
                 </tr>
                 <?php endforeach; ?>

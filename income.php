@@ -10,6 +10,7 @@ if (isset($_GET['delete_month']) && isset($_GET['delete_year'])) {
     $y = $_GET['delete_year'];
     $stmt = $pdo->prepare("DELETE FROM incomes WHERE MONTH(income_date) = ? AND YEAR(income_date) = ?");
     $stmt->execute([$m, $y]);
+    tanzeem_cascade_carry_over($pdo, 12, max((int)$y, (int)date('Y')), true, false);
     echo "<script>window.location.href='income.php';</script>";
 }
 

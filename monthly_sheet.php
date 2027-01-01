@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['move_month'])) {
         $pdo->prepare("DELETE FROM incomes WHERE income_date >= ? AND income_date < ? AND category = 'Carry Over'")->execute([$source_start, $source_end]);
         $pdo->commit();
 
-        tanzeem_cascade_carry_over($pdo, 12, max((int)$year, (int)$target_year));
+        tanzeem_cascade_carry_over($pdo, 12, max((int)$year, (int)$target_year), true, false);
 
         header('Location: monthly_sheet.php?month=' . str_pad($target_month, 2, '0', STR_PAD_LEFT) . '&year=' . $target_year . '&moved=1');
         exit;
@@ -87,6 +87,7 @@ if (isset($_GET['delete_action']) && $_GET['delete_action'] === 'delete') {
         $table = ($type === 'income') ? 'incomes' : 'expenses';
         $stmt = $pdo->prepare("DELETE FROM $table WHERE id = ?");
         $stmt->execute([$del_id]);
+        tanzeem_cascade_carry_over($pdo, 12, max((int)$year, (int)date('Y')), true, false);
     }
     echo "<script>window.location.href='monthly_sheet.php?month=$month&year=$year';</script>";
     exit;
@@ -235,7 +236,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
 
-    tanzeem_cascade_carry_over($pdo, 12, $redirect_year);
+    tanzeem_cascade_carry_over($pdo, 12, max((int)$redirect_year, (int)date('Y')), true, false);
     echo "<script>alert('محفوظ ہو گیا'); window.location.href='monthly_sheet.php?month=$redirect_month&year=$redirect_year';</script>";
     exit;
 }
@@ -446,6 +447,21 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
         padding: 10px !important;
         zoom: 1 !important;
     }
+
+    .screen-preview-mode tr.data-row.empty-row {
+        display: none !important;
+    }
+
+    .screen-preview-mode #summary_table input::placeholder {
+        color: #111 !important;
+        opacity: 1 !important;
+    }
+    .screen-preview-mode #summary_table input.text-success::placeholder {
+        color: #198754 !important;
+    }
+    .screen-preview-mode #summary_table input.text-danger::placeholder {
+        color: #dc3545 !important;
+    }
     
     @media print { 
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -555,6 +571,9 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
         }
         
         tr.data-row.empty-row { display: none !important; }
+        #summary_table input::placeholder { color: #111 !important; opacity: 1 !important; }
+        #summary_table input.text-success::placeholder { color: #198754 !important; }
+        #summary_table input.text-danger::placeholder { color: #dc3545 !important; }
         .grand-total-row td { background-color: #e3f2fd !important; font-size: 12pt !important; border: 2.5px solid #000 !important; }
         .print-only { border-top: none !important; }
         
@@ -724,7 +743,7 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                                 }
                             }
                         ?>
-                        <tr class="data-row <?php echo ($v['is_fixed'] && !$has_data) ? 'empty-row' : ''; ?> <?php echo $is_carry_over ? 'table-warning carry-over-row' : ''; ?>" <?php echo $is_carry_over ? 'style="background-color: #fff9c4 !important;"' : ''; ?>>
+                        <tr class="data-row <?php echo (($v['is_fixed'] || $is_carry_over) && !$has_data) ? 'empty-row' : ''; ?> <?php echo $is_carry_over ? 'table-warning carry-over-row' : ''; ?>" <?php echo $is_carry_over ? 'style="background-color: #fff9c4 !important;"' : ''; ?>>
                             <td><input type="date" name="income[<?php echo $inc_idx; ?>][date]" value="<?php echo $v['income_date']; ?>" class="amt-input" style="font-weight:normal; font-size:small;" <?php echo $is_carry_over ? 'readonly tabindex="-1" onclick="return false;"' : ''; ?>>
                                 <?php if($v['id']): ?><input type="hidden" name="income[<?php echo $inc_idx; ?>][id]" value="<?php echo $v['id']; ?>"><?php endif; ?>
                             </td>
