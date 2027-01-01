@@ -35,12 +35,13 @@ $slips = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h2 class="section-title">ترمیم کریں (Edit Slips): <?php echo $month; ?></h2>
-        <a href="salaries.php" class="btn btn-secondary">واپس (Back)</a>
+    <div class="tanzeem-page-topbar d-flex justify-content-between align-items-center mb-3">
+        <h2 class="section-title mb-0">ترمیم کریں (Edit Slips): <?php echo $month; ?></h2>
+        <a href="salaries.php" class="btn btn-secondary tanzeem-back-btn">واپس (Back)</a>
     </div>
     
     <form method="post">
+        <div class="table-responsive mb-3">
         <table class="table table-bordered" dir="rtl">
             <thead class="table-dark">
                 <tr>
@@ -64,6 +65,7 @@ $slips = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
         <button type="submit" class="btn btn-primary">محفوظ کریں (Save Changes)</button>
     </form>
 </div>

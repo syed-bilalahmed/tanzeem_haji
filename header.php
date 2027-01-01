@@ -13,7 +13,7 @@
     
     <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Outfit:wght@400;500;600;700;800&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/jameel-noori@1.1.2/jameel-noori.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Chart.js for Dashboard Graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -62,6 +62,12 @@
         <aside class="sidebar no-print">
             <img src="logo.jpeg" alt="Logo" class="sidebar-logo">
             <h2>تنظیم اولاد حاجی بہادر</h2>
+            <?php if (!empty($_SESSION['username']) || !empty($_SESSION['role'])): ?>
+            <div class="tanzeem-user-pill">
+                <span class="user-name"><i class="fas fa-user-circle me-1"></i><?php echo htmlspecialchars($_SESSION['username'] ?? 'User'); ?></span>
+                <span class="role-tag"><?php echo htmlspecialchars($_SESSION['role'] ?? 'user'); ?></span>
+            </div>
+            <?php endif; ?>
             <nav>
                 <a href="dashboard.php" class="dashboard-link"><i class="fas fa-tachometer-alt"></i> ڈیش بورڈ (Dashboard)</a>
                 

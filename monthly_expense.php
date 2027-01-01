@@ -230,6 +230,7 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
         <!-- Summary Table (Income vs Expense) -->
         <div class="mt-5">
             <h4 class="mb-3 text-center" style="text-decoration: underline;">میزان (Summary - Balance)</h4>
+            <div class="table-responsive">
             <table class="ledger-table">
                 <thead>
                     <tr class="table-dark">
@@ -270,6 +271,7 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
                     </tr>
                 </tfoot>
             </table>
+            </div>
         </div>
 
         <div class="mt-4 text-center no-print d-flex flex-wrap justify-content-center gap-2">
@@ -279,11 +281,11 @@ $totals = ['cash' => 0, 'dargah' => 0, 'qabristan' => 0, 'masjid' => 0, 'urs' =>
         </div>
     </form>
 
-    <div class="mt-5 d-flex justify-content-between pt-4" style="border-top: 1px solid #eee;">
-        <div style="width:250px; text-align:center;">
+    <div class="mt-5 d-flex flex-wrap justify-content-between gap-3 pt-4" style="border-top: 1px solid #eee;">
+        <div style="flex: 1 1 220px; max-width: 260px; text-align:center;">
             <div style="border-top:2px solid #000; padding-top:5px;">فنانس سیکرٹری (Finance Secretary)<br>Syed Afiat Hussain Shah</div>
         </div>
-        <div style="width:250px; text-align:center;">
+        <div style="flex: 1 1 220px; max-width: 260px; text-align:center;">
             <div style="border-top:2px solid #000; padding-top:5px;">صدر تنظیم (President)<br>Col Kamil Shah ( R )</div>
         </div>
     </div>

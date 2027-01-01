@@ -66,7 +66,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             background: linear-gradient(rgba(0, 77, 64, 0.9), rgba(0, 77, 64, 0.8)), url('background.jpg');
             background-size: cover;
             background-position: center;
-            height: 100vh;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 68px 14px 24px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -77,23 +79,38 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             max-width: 400px;
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
-            padding: 40px;
+            padding: 36px 28px 28px;
             border-radius: 20px;
             box-shadow: 0 15px 35px rgba(0,0,0,0.2);
             text-align: center;
             border-top: 5px solid #ffd700; /* Gold Line */
         }
         .login-logo {
-            width: 100px;
-            height: 100px;
-            margin-bottom: 20px;
+            width: 96px;
+            height: 96px;
+            margin-bottom: 18px;
             border-radius: 50%;
             object-fit: cover;
             border: 3px solid #ffd700;
             padding: 2px;
             background: white;
-            margin-top: -80px; /* Pull logo up */
+            margin-top: -76px; /* Pull logo up */
             box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        @media (max-width: 480px) {
+            body {
+                padding: 56px 12px 20px;
+            }
+            .login-card {
+                padding: 28px 18px 22px;
+                border-radius: 16px;
+            }
+            .login-logo {
+                width: 80px;
+                height: 80px;
+                margin-top: -62px;
+                margin-bottom: 14px;
+            }
         }
         .form-control {
             border-radius: 10px;

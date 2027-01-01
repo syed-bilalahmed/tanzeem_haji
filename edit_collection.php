@@ -44,25 +44,25 @@ foreach ($locations as $loc) {
 }
 ?>
 
-<div class="row mb-4 align-items-center">
-    <div class="col-md-6">
+<div class="row mb-4 g-2 align-items-center">
+    <div class="col-12 col-sm-6">
         <h2 class="section-title mb-0">ریکارڈ ترمیم کریں (Edit Collection)</h2>
     </div>
-    <div class="col-md-6 d-flex justify-content-end">
-        <a href="collections.php" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> واپس جائیں (Back)</a>
+    <div class="col-12 col-sm-6 d-flex justify-content-sm-end">
+        <a href="collections.php" class="btn btn-secondary tanzeem-back-btn"><i class="fas fa-arrow-left"></i> واپس جائیں (Back)</a>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm p-4">
+<div class="card border-0 shadow-sm p-3 p-md-4">
     <form action="update_collection.php" method="POST">
         <input type="hidden" name="id" value="<?php echo $col['id']; ?>">
         
         <div class="row align-items-center mb-4">
-            <div class="col-md-4">
+            <div class="col-12 col-md-5">
                 <label class="form-label fw-bold">تاریخ (Date):</label>
-                <input type="date" name="collection_date" required value="<?php echo htmlspecialchars($col['collection_date']); ?>" class="form-control" style="max-width:300px; font-size:1.1em;">
+                <input type="date" name="collection_date" required value="<?php echo htmlspecialchars($col['collection_date']); ?>" class="form-control" style="width:100%; max-width:300px; font-size:1.1em;">
             </div>
-            <div class="col-md-8 text-md-end mt-3 mt-md-0">
+            <div class="col-12 col-md-7 text-md-end mt-3 mt-md-0">
                 <button type="button" onclick="toggleDenominations()" id="toggleDenomBtn" class="btn btn-outline-primary fw-bold"><i class="fas fa-eye-slash me-2"></i>تفصیلی نوٹ کاؤنٹر چھپائیں (Hide Note Counter)</button>
             </div>
         </div>

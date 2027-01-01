@@ -36,17 +36,17 @@ foreach ($year_summary['months'] as $month_summary) {
 ?>
 
 <?php if(is_admin() || has_role('manager') || has_role('accountant') || has_permission('reports') || has_permission('ledger')): ?>
-<div class="row mb-4 align-items-center no-print">
-    <div class="col-md-5">
+<div class="row mb-4 align-items-center g-2 no-print">
+    <div class="col-12 col-lg-5">
         <h2 class="section-title mb-0">ڈیش بورڈ (Dashboard)</h2>
     </div>
-    <div class="col-md-7 d-flex justify-content-end gap-2">
-        <form class="d-flex gap-2">
-            <select name="month" class="form-control form-control-sm">
+    <div class="col-12 col-lg-7 d-flex flex-wrap justify-content-lg-end gap-2">
+        <form class="d-flex flex-wrap gap-2 tanzeem-filter-row">
+            <select name="month" class="form-control form-control-sm" style="min-width: 140px; flex: 1 1 auto;">
                 <option value="" <?php echo !$month ? 'selected' : ''; ?>>پورے سال کا (Whole Year)</option>
                 <?php for($m=1;$m<=12;$m++) echo "<option value='".str_pad($m,2,'0',STR_PAD_LEFT)."' ".($month==str_pad($m,2,'0',STR_PAD_LEFT)?'selected':'').">".date('M',mktime(0,0,0,$m,1))."</option>"; ?>
             </select>
-            <select name="year" class="form-control form-control-sm">
+            <select name="year" class="form-control form-control-sm" style="min-width: 90px; flex: 0 1 100px;">
                 <?php for($y=2024;$y<=2050;$y++) echo "<option value='$y' ".($year==$y?'selected':'').">$y</option>"; ?>
             </select>
             <button type="submit" class="btn btn-sm btn-dark">فلٹر</button>
@@ -297,7 +297,7 @@ new Chart(document.getElementById('flowChart'), {
 
 <div class="row g-3 justify-content-center mb-5">
     <?php if(has_permission('collections')): ?>
-    <div class="col-md-4 col-sm-6">
+    <div class="col-12 col-sm-6 col-lg-4">
         <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #e8f5e9;">
             <i class="fas fa-layer-group fa-3x text-success mb-3"></i>
             <h4 class="fw-bold">چندہ (Collections)</h4>
@@ -308,7 +308,7 @@ new Chart(document.getElementById('flowChart'), {
     <?php endif; ?>
 
     <?php if(has_permission('notices')): ?>
-    <div class="col-md-4 col-sm-6">
+    <div class="col-12 col-sm-6 col-lg-4">
         <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #e0f2fe;">
             <i class="fas fa-bullhorn fa-3x text-info mb-3"></i>
             <h4 class="fw-bold">نوٹیفکیشن (Notices)</h4>
@@ -319,7 +319,7 @@ new Chart(document.getElementById('flowChart'), {
     <?php endif; ?>
 
     <?php if(has_permission('funeral')): ?>
-    <div class="col-md-4 col-sm-6">
+    <div class="col-12 col-sm-6 col-lg-4">
         <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #f3e8ff;">
             <i class="fas fa-praying-hands fa-3x text-purple mb-3" style="color: #7e22ce;"></i>
             <h4 class="fw-bold">تجہیز و تکفین (Funeral)</h4>
@@ -330,7 +330,7 @@ new Chart(document.getElementById('flowChart'), {
     <?php endif; ?>
 
     <?php if(has_permission('salaries')): ?>
-    <div class="col-md-4 col-sm-6">
+    <div class="col-12 col-sm-6 col-lg-4">
         <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #fef3c7;">
             <i class="fas fa-money-check-alt fa-3x text-warning mb-3"></i>
             <h4 class="fw-bold">ماہانہ تنخواہ (Salaries)</h4>
@@ -341,7 +341,7 @@ new Chart(document.getElementById('flowChart'), {
     <?php endif; ?>
 
     <?php if(has_permission('rents')): ?>
-    <div class="col-md-4 col-sm-6">
+    <div class="col-12 col-sm-6 col-lg-4">
         <div class="card h-100 shadow-sm text-center p-3 border-0" style="border-radius: 12px; background: #fef2f2;">
             <i class="fas fa-store fa-3x text-danger mb-3"></i>
             <h4 class="fw-bold">دکانوں کا کرایہ (Shop Rents)</h4>

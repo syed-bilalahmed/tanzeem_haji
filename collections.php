@@ -323,8 +323,8 @@ include 'header.php';
                 <span class="badge bg-secondary small px-2 py-1">ریکارڈز: <span id="recordCountBadge">0</span></span>
             </div>
 
-            <div class="d-flex align-items-center">
-                <div class="input-group input-group-sm" style="width: 220px;">
+            <div class="d-flex align-items-center flex-grow-1 flex-sm-grow-0">
+                <div class="input-group input-group-sm" style="width: 100%; max-width: 240px;">
                     <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
                     <input type="text" id="tableSearch" class="form-control" placeholder="تلاش کریں..." onkeyup="filterTable()">
                 </div>
@@ -382,8 +382,9 @@ include 'header.php';
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4">
-                <table class="table table-bordered text-center align-middle mb-4">
+            <div class="modal-body p-3 p-md-4">
+                <div class="table-responsive mb-4">
+                <table class="table table-bordered text-center align-middle mb-0">
                     <thead class="table-light fs-6 fw-bold">
                         <tr>
                             <th class="py-2">دربار معہ صندوق</th>
@@ -401,6 +402,7 @@ include 'header.php';
                         </tr>
                     </tbody>
                 </table>
+                </div>
 
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover text-center align-middle mb-0">

@@ -157,17 +157,17 @@ $range_title = $blank
             <h3 class="mb-0 fw-bold"><?php echo $blank ? 'خالی سالانہ گوشوارہ شیٹ (Blank Sheet)' : 'گوشوارہ رپورٹ (Financial Report)'; ?></h3>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <form class="d-flex flex-wrap align-items-center gap-2 mb-0">
+            <form class="d-flex flex-wrap align-items-center gap-2 mb-0 tanzeem-filter-row">
                 <?php if ($blank): ?><input type="hidden" name="blank" value="1"><?php endif; ?>
-                <select name="year" class="form-select" style="width: 100px; height: 36px; font-family:'Outfit'; font-size: 1rem;">
+                <select name="year" class="form-select" style="min-width: 100px; flex: 1 1 100px; height: 36px; font-family:'Outfit'; font-size: 1rem;">
                     <?php foreach(tanzeem_get_available_years($pdo) as $y) echo "<option value='$y' ".($year==$y?'selected':'').">$y</option>"; ?>
                 </select>
                 <span class="fw-bold">سے:</span>
-                <select name="start_month" class="form-select" style="width: 110px; height: 36px; font-size: 1rem;">
+                <select name="start_month" class="form-select" style="min-width: 110px; flex: 1 1 110px; height: 36px; font-size: 1rem;">
                     <?php foreach($urdu_months as $num => $name) echo "<option value='$num' ".($start_month==$num?'selected':'').">$name</option>"; ?>
                 </select>
                 <span class="fw-bold">تک:</span>
-                <select name="end_month" class="form-select" style="width: 110px; height: 36px; font-size: 1rem;">
+                <select name="end_month" class="form-select" style="min-width: 110px; flex: 1 1 110px; height: 36px; font-size: 1rem;">
                     <?php foreach($urdu_months as $num => $name) echo "<option value='$num' ".($end_month==$num?'selected':'').">$name</option>"; ?>
                 </select>
                 <button type="submit" class="btn btn-dark px-3" style="height: 36px;">منتخب کریں</button>
@@ -359,7 +359,8 @@ $range_title = $blank
         <div class="range-totals-block summary-section mt-3">
             <!-- Range Totals Fund Status Table (All 5 Funds: Overall Net Capital Status) -->
             <h5 class="mb-2 pb-1 range-totals-heading fw-bold">فنڈز کی تفصیلی صورتحال - میزانِ مدت (Range Totals Fund Status)</h5>
-            <table class="table table-bordered border-dark mb-3 text-center align-middle range-totals-table">
+            <div class="table-responsive mb-3">
+            <table class="table table-bordered border-dark mb-0 text-center align-middle range-totals-table">
                 <thead class="bg-light fw-bold">
                     <tr>
                         <th style="width: 28%;">فنڈ کی تفصیل<br><small class="fw-normal text-muted">(Fund Category)</small></th>
@@ -431,6 +432,7 @@ $range_title = $blank
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div> <!-- End Page 1 Container -->
 
@@ -446,7 +448,8 @@ $range_title = $blank
 
         <div class="fresh-income-breakdown-block">
             <h5 class="fw-bold text-success fs-4 mb-3">فنڈز کا ماہانہ خالص آمدن بریک ڈاؤن اس ماہ (Monthly Funds Fresh Income Breakdown - Current Month Only)</h5>
-            <table class="table table-bordered border-dark mb-4 text-center align-middle">
+            <div class="table-responsive mb-4">
+            <table class="table table-bordered border-dark mb-0 text-center align-middle">
                 <thead class="bg-light fw-bold">
                     <tr>
                         <th style="width: 14%;">ماہ<br><small class="fw-normal text-muted">(Month)</small></th>
@@ -499,12 +502,14 @@ $range_title = $blank
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
 
         <!-- Collections Breakdown Table -->
         <div class="collections-breakdown-block mb-3">
             <h5 class="mb-2 pb-1 fs-4 fw-bold">چندہ کی تفصیل (Collections Breakdown)</h5>
-            <table class="table table-bordered border-dark">
+            <div class="table-responsive">
+            <table class="table table-bordered border-dark mb-0">
                 <thead class="bg-light">
                     <tr>
                         <th style="width: 50%;">کیٹیگری<br><small class="fw-normal text-muted">(Category)</small></th>
@@ -530,6 +535,7 @@ $range_title = $blank
                     </tr>
                 </tbody>
             </table>
+            </div>
         <!-- Net Performance - Centered Below -->
         <div class="text-center py-2 net-performance-box my-2">
             <h5 class="mb-1 fw-bold fs-5">کل نیٹ بچت / خسارہ (Net Performance)</h5>

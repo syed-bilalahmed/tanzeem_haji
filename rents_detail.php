@@ -317,10 +317,11 @@ foreach ($all_renters as $renter) {
     <!-- Content Split Row -->
     <div class="row g-4 text-end" dir="rtl">
         <!-- Monthly breakdown in selected year -->
-        <div class="col-md-6">
-            <div class="card border-0 shadow-sm p-4 inner-section-card">
+        <div class="col-12 col-lg-6">
+            <div class="card border-0 shadow-sm p-3 p-md-4 inner-section-card">
                 <h5 class="inner-section-title text-end" dir="rtl"><i class="fas fa-chart-bar me-1"></i> سالانہ ماہانہ وصولی (Monthly Collections in <?php echo htmlspecialchars($selected_year); ?>)</h5>
-                <table class="table table-bordered table-striped text-center align-middle" dir="rtl">
+                <div class="table-responsive">
+                <table class="table table-bordered table-striped text-center align-middle mb-0" dir="rtl">
                     <thead class="table-dark">
                         <tr>
                             <th>مہینہ</th>
@@ -351,11 +352,12 @@ foreach ($all_renters as $renter) {
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
 
         <!-- Outstanding arrears table -->
-        <div class="col-md-6">
+        <div class="col-12 col-lg-6">
             <div class="card border-0 shadow-sm p-4 inner-section-card">
                 <h5 class="inner-section-title text-end text-danger" dir="rtl"><i class="fas fa-hand-holding-usd me-1"></i> واجب الادا بقایا جات (Outstanding Balances)</h5>
                 <div class="table-responsive">
