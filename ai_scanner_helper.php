@@ -189,10 +189,46 @@ function tanzeem_ai_normalize_date(string $rawDate, int $fallbackMonth, int $fal
 }
 
 /**
- * Call Gemini Interactions REST API (`gemini-helium`, fallback `gemini-3.5-flash-lite`)
- * to extract structured ledger entries from a manual register photo.
+ * Validate and extract raw base64 image data + MIME type from browser canvas upload.
  */
-function tanzeem_ai_scan_register(string $apiKey, string $base64Image, string $mimeType, array $options = []): array {
+function tanzeem_ai_decode_image_payload(string $rawBase64, string $mimeType = 'image/jpeg'): array {
+    $rawBase64 = trim($rawBase64);
+    $mimeType = strtolower(trim($mimeType));
+    if (preg_match('#^data:(image/[a-zA-Z0-9+.-]+);base64,(.*)$#s', $rawBase64, $m)) {
+        $mimeType = strtolower($m[1]);
+        $rawBase64 = $m[2];
+    }
+    $rawBase64 = preg_replace('/\s+/', '', $rawBase64);
+
+    $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!in_array($mimeType, $allowedMimes, true)) {
+        return ['ok' => false, 'error' => 'غیر موزوں تصویر فارمیٹ۔ صرف JPG، PNG یا WebP تصویر اپلوڈ کریں۔'];
+    }
+
+    $binary = base64_decode($rawBase64, true);
+    if ($binary === false || strlen($binary) < 64) {
+        return ['ok' => false, 'error' => 'تصویر درست نہیں پڑھی جا سکی۔ دوبارہ تصویر منتخب کریں۔'];
+    }
+    if (strlen($binary) > 4 * 1024 * 1024) {
+        return ['ok' => false, 'error' => 'تصویر کا سائز 4 MB سے زیادہ ہے۔ براہِ کرم دوبارہ منتخب کریں تاکہ خودکار کمپریشن ہو سکے۔'];
+    }
+
+    return ['ok' => true, 'base64' => $rawBase64, 'mime_type' => $mimeType];
+}
+
+/**
+ * Shared Gemini Interactions REST client (`gemini-helium`, fallback `gemini-3.5-flash-lite`)
+ * returning decoded JSON structured output.
+ */
+function tanzeem_ai_call_gemini(
+    string $apiKey,
+    string $systemInstruction,
+    string $userPrompt,
+    string $base64Image,
+    string $mimeType,
+    array $schema,
+    string $resolution = 'high'
+): array {
     $allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!in_array($mimeType, $allowedMimes, true)) {
         return ['ok' => false, 'error' => 'غیر موزوں تصویر فارمیٹ۔ صرف JPG، PNG یا WebP تصویر اپلوڈ کریں۔'];
@@ -202,6 +238,119 @@ function tanzeem_ai_scan_register(string $apiKey, string $base64Image, string $m
         return ['ok' => false, 'error' => 'PHP cURL extension فعال نہیں ہے۔'];
     }
 
+    $resLevel = ($resolution === 'ultra_high') ? 'ultra_high' : 'high';
+    $modelsToTry = ['gemini-helium', 'gemini-3.5-flash-lite'];
+    $lastError = 'AI سروس سے جواب موصول نہیں ہوا۔';
+
+    foreach ($modelsToTry as $modelName) {
+        $payload = [
+            'model' => $modelName,
+            'store' => false,
+            'system_instruction' => $systemInstruction,
+            'generation_config' => [
+                'thinking_level' => ($modelName === 'gemini-helium' ? 'medium' : 'low'),
+                'max_output_tokens' => 32768,
+            ],
+            'input' => [
+                ['type' => 'text', 'text' => $userPrompt],
+                [
+                    'type' => 'image',
+                    'data' => $base64Image,
+                    'mime_type' => $mimeType,
+                    'resolution' => $resLevel,
+                ],
+            ],
+            'response_format' => [
+                'type' => 'text',
+                'mime_type' => 'application/json',
+                'schema' => $schema,
+            ],
+        ];
+
+        $ch = curl_init('https://generativelanguage.googleapis.com/v1/interactions');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
+            CURLOPT_HTTPHEADER => [
+                'Content-Type: application/json',
+                'x-goog-api-key: ' . $apiKey,
+                'Api-Revision: 2026-05-20',
+            ],
+            CURLOPT_TIMEOUT => 55,
+            CURLOPT_CONNECTTIMEOUT => 15,
+        ]);
+
+        $rawResponse = curl_exec($ch);
+        $curlErr = curl_error($ch);
+        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($rawResponse === false || $curlErr !== '') {
+            $lastError = 'نیٹ ورک خرابی: ' . $curlErr;
+            continue;
+        }
+
+        $decoded = json_decode($rawResponse, true);
+        if ($httpCode === 401 || $httpCode === 403) {
+            $msg = $decoded['error']['message'] ?? 'Invalid or unauthorized Gemini API key.';
+            return ['ok' => false, 'error' => 'Gemini API Key درست نہیں ہے یا اجازت نہیں: ' . $msg];
+        }
+
+        if ($httpCode === 429) {
+            $lastError = 'Gemini API کی مفت حد (Rate Limit) عارضی طور پر پوری ہو گئی ہے۔ چند سیکنڈ بعد دوبارہ کوشش کریں۔';
+            continue;
+        }
+
+        if ($httpCode < 200 || $httpCode >= 300 || !is_array($decoded)) {
+            $apiMsg = $decoded['error']['message'] ?? ('HTTP ' . $httpCode);
+            $lastError = 'AI API خرابی (' . $modelName . '): ' . $apiMsg;
+            continue;
+        }
+
+        $outputText = '';
+        if (!empty($decoded['steps']) && is_array($decoded['steps'])) {
+            foreach ($decoded['steps'] as $step) {
+                if (($step['type'] ?? '') === 'model_output' && !empty($step['content']) && is_array($step['content'])) {
+                    foreach ($step['content'] as $block) {
+                        if (($block['type'] ?? '') === 'text' && isset($block['text'])) {
+                            $outputText .= $block['text'];
+                        }
+                    }
+                }
+            }
+        }
+        if ($outputText === '' && isset($decoded['output_text'])) {
+            $outputText = (string)$decoded['output_text'];
+        }
+
+        $outputText = trim($outputText);
+        if (str_starts_with($outputText, '```')) {
+            $outputText = preg_replace('/^```(?:json)?\s*/i', '', $outputText);
+            $outputText = preg_replace('/\s*```$/', '', $outputText);
+        }
+
+        $parsed = json_decode($outputText, true);
+        if (!is_array($parsed)) {
+            $lastError = 'AI سے حاصل کردہ JSON ڈیٹا مکمل نہیں تھا (' . $modelName . ')۔ براہِ کرم صاف تصویر کے ساتھ دوبارہ کوشش کریں۔';
+            continue;
+        }
+
+        return [
+            'ok' => true,
+            'model' => $modelName,
+            'data' => $parsed,
+        ];
+    }
+
+    return ['ok' => false, 'error' => $lastError];
+}
+
+/**
+ * Call Gemini Interactions REST API (`gemini-helium`, fallback `gemini-3.5-flash-lite`)
+ * to extract structured ledger entries from a manual register photo.
+ */
+function tanzeem_ai_scan_register(string $apiKey, string $base64Image, string $mimeType, array $options = []): array {
     $ledgerType = ($options['type'] ?? 'income') === 'expense' ? 'expense' : 'income';
     $targetMonth = max(1, min(12, (int)($options['month'] ?? date('m'))));
     $targetYear = max(2020, min(2050, (int)($options['year'] ?? date('Y'))));
@@ -262,168 +411,207 @@ SYS;
         'required' => ['page_type', 'detected_month', 'detected_year', 'printed_total_cash', 'notes', 'entries'],
     ];
 
-    $modelsToTry = ['gemini-helium', 'gemini-3.5-flash-lite'];
-    $lastError = 'AI سروس سے جواب موصول نہیں ہوا۔';
-    $usedModel = '';
+    $apiRes = tanzeem_ai_call_gemini($apiKey, $systemInstruction, $userPrompt, $base64Image, $mimeType, $schema, $resolution);
+    if (empty($apiRes['ok'])) {
+        return $apiRes;
+    }
 
-    foreach ($modelsToTry as $modelName) {
-        $payload = [
-            'model' => $modelName,
-            'store' => false,
-            'system_instruction' => $systemInstruction,
-            'generation_config' => [
-                'thinking_level' => ($modelName === 'gemini-helium' ? 'medium' : 'low'),
-                'max_output_tokens' => 32768,
-            ],
-            'input' => [
-                ['type' => 'text', 'text' => $userPrompt],
-                [
-                    'type' => 'image',
-                    'data' => $base64Image,
-                    'mime_type' => $mimeType,
-                    'resolution' => $resolution,
-                ],
-            ],
-            'response_format' => [
-                'type' => 'text',
-                'mime_type' => 'application/json',
-                'schema' => $schema,
-            ],
-        ];
+    $parsed = $apiRes['data'];
+    if (!isset($parsed['entries']) || !is_array($parsed['entries'])) {
+        return ['ok' => false, 'error' => 'AI سے حاصل کردہ JSON ڈیٹا مکمل نہیں تھا۔ براہِ کرم صاف تصویر کے ساتھ دوبارہ کوشش کریں۔'];
+    }
 
-        $ch = curl_init('https://generativelanguage.googleapis.com/v1/interactions');
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_POST => true,
-            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE),
-            CURLOPT_HTTPHEADER => [
-                'Content-Type: application/json',
-                'x-goog-api-key: ' . $apiKey,
-                'Api-Revision: 2026-05-20',
-            ],
-            CURLOPT_TIMEOUT => 55,
-            CURLOPT_CONNECTTIMEOUT => 15,
-        ]);
+    $detMonth = (int)($parsed['detected_month'] ?? 0);
+    $detYear = (int)($parsed['detected_year'] ?? 0);
+    $effMonth = ($detMonth >= 1 && $detMonth <= 12) ? $detMonth : $targetMonth;
+    $effYear = ($detYear >= 2020 && $detYear <= 2050) ? $detYear : $targetYear;
 
-        $rawResponse = curl_exec($ch);
-        $curlErr = curl_error($ch);
-        $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-
-        if ($rawResponse === false || $curlErr !== '') {
-            $lastError = 'نیٹ ورک خرابی: ' . $curlErr;
+    $normalized = [];
+    foreach ($parsed['entries'] as $row) {
+        if (!is_array($row)) {
+            continue;
+        }
+        $title = trim((string)($row['title'] ?? ''));
+        if ($title === '') {
             continue;
         }
 
-        $decoded = json_decode($rawResponse, true);
-        if ($httpCode === 401 || $httpCode === 403) {
-            $msg = $decoded['error']['message'] ?? 'Invalid or unauthorized Gemini API key.';
-            return ['ok' => false, 'error' => 'Gemini API Key درست نہیں ہے یا اجازت نہیں: ' . $msg];
+        $cash = tanzeem_ai_clean_number($row['cash'] ?? 0);
+        $dargah = tanzeem_ai_clean_number($row['dargah'] ?? 0);
+        $qabristan = tanzeem_ai_clean_number($row['qabristan'] ?? 0);
+        $masjid = tanzeem_ai_clean_number($row['masjid'] ?? 0);
+        $urs = tanzeem_ai_clean_number($row['urs'] ?? 0);
+
+        $fundSum = round($dargah + $qabristan + $masjid + $urs, 2);
+        if ($cash <= 0 && $fundSum > 0) {
+            $cash = $fundSum;
         }
 
-        if ($httpCode === 429) {
-            $lastError = 'Gemini API کی مفت حد (Rate Limit) عارضی طور پر پوری ہو گئی ہے۔ چند سیکنڈ بعد دوبارہ کوشش کریں۔';
+        if ($cash <= 0 && $fundSum <= 0) {
             continue;
         }
 
-        if ($httpCode < 200 || $httpCode >= 300 || !is_array($decoded)) {
-            $apiMsg = $decoded['error']['message'] ?? ('HTTP ' . $httpCode);
-            $lastError = 'AI API خرابی (' . $modelName . '): ' . $apiMsg;
-            continue;
+        $conf = strtolower(trim((string)($row['confidence'] ?? 'medium')));
+        if (!in_array($conf, ['high', 'medium', 'low'], true)) {
+            $conf = 'medium';
         }
 
-        // Extract text from Interactions API `steps` -> `model_output`
-        $outputText = '';
-        if (!empty($decoded['steps']) && is_array($decoded['steps'])) {
-            foreach ($decoded['steps'] as $step) {
-                if (($step['type'] ?? '') === 'model_output' && !empty($step['content']) && is_array($step['content'])) {
-                    foreach ($step['content'] as $block) {
-                        if (($block['type'] ?? '') === 'text' && isset($block['text'])) {
-                            $outputText .= $block['text'];
-                        }
-                    }
-                }
-            }
-        }
-        if ($outputText === '' && isset($decoded['output_text'])) {
-            $outputText = (string)$decoded['output_text'];
-        }
-
-        $outputText = trim($outputText);
-        if (str_starts_with($outputText, '```')) {
-            $outputText = preg_replace('/^```(?:json)?\s*/i', '', $outputText);
-            $outputText = preg_replace('/\s*```$/', '', $outputText);
-        }
-
-        $parsed = json_decode($outputText, true);
-        if (!is_array($parsed) || !isset($parsed['entries']) || !is_array($parsed['entries'])) {
-            $lastError = 'AI سے حاصل کردہ JSON ڈیٹا مکمل نہیں تھا (' . $modelName . ')۔ براہِ کرم صاف تصویر کے ساتھ دوبارہ کوشش کریں۔';
-            continue;
-        }
-
-        $usedModel = $modelName;
-        $detMonth = (int)($parsed['detected_month'] ?? 0);
-        $detYear = (int)($parsed['detected_year'] ?? 0);
-        $effMonth = ($detMonth >= 1 && $detMonth <= 12) ? $detMonth : $targetMonth;
-        $effYear = ($detYear >= 2020 && $detYear <= 2050) ? $detYear : $targetYear;
-
-        $normalized = [];
-        foreach ($parsed['entries'] as $row) {
-            if (!is_array($row)) {
-                continue;
-            }
-            $title = trim((string)($row['title'] ?? ''));
-            if ($title === '') {
-                continue;
-            }
-
-            $cash = tanzeem_ai_clean_number($row['cash'] ?? 0);
-            $dargah = tanzeem_ai_clean_number($row['dargah'] ?? 0);
-            $qabristan = tanzeem_ai_clean_number($row['qabristan'] ?? 0);
-            $masjid = tanzeem_ai_clean_number($row['masjid'] ?? 0);
-            $urs = tanzeem_ai_clean_number($row['urs'] ?? 0);
-
-            $fundSum = round($dargah + $qabristan + $masjid + $urs, 2);
-            if ($cash <= 0 && $fundSum > 0) {
-                $cash = $fundSum;
-            }
-
-            if ($cash <= 0 && $fundSum <= 0) {
-                continue;
-            }
-
-            $conf = strtolower(trim((string)($row['confidence'] ?? 'medium')));
-            if (!in_array($conf, ['high', 'medium', 'low'], true)) {
-                $conf = 'medium';
-            }
-
-            $normalized[] = [
-                'date' => tanzeem_ai_normalize_date((string)($row['date'] ?? ''), $effMonth, $effYear),
-                'title' => $title,
-                'cash' => $cash,
-                'dargah' => $dargah,
-                'qabristan' => $qabristan,
-                'masjid' => $masjid,
-                'urs' => $urs,
-                'confidence' => $conf,
-                'is_fixed' => in_array($title, $fixedList, true) ? 1 : 0,
-                'raw_line' => trim((string)($row['raw_line'] ?? '')),
-            ];
-        }
-
-        return [
-            'ok' => true,
-            'model' => $usedModel,
-            'page_type' => (string)($parsed['page_type'] ?? $ledgerType),
-            'detected_month' => ($detMonth >= 1 && $detMonth <= 12) ? $detMonth : 0,
-            'detected_year' => ($detYear >= 2020 && $detYear <= 2050) ? $detYear : 0,
-            'printed_total_cash' => tanzeem_ai_clean_number($parsed['printed_total_cash'] ?? 0),
-            'notes' => trim((string)($parsed['notes'] ?? '')),
-            'entries' => $normalized,
+        $normalized[] = [
+            'date' => tanzeem_ai_normalize_date((string)($row['date'] ?? ''), $effMonth, $effYear),
+            'title' => $title,
+            'cash' => $cash,
+            'dargah' => $dargah,
+            'qabristan' => $qabristan,
+            'masjid' => $masjid,
+            'urs' => $urs,
+            'confidence' => $conf,
+            'is_fixed' => in_array($title, $fixedList, true) ? 1 : 0,
+            'raw_line' => trim((string)($row['raw_line'] ?? '')),
         ];
     }
 
-    return ['ok' => false, 'error' => $lastError];
+    return [
+        'ok' => true,
+        'model' => $apiRes['model'],
+        'page_type' => (string)($parsed['page_type'] ?? $ledgerType),
+        'detected_month' => ($detMonth >= 1 && $detMonth <= 12) ? $detMonth : 0,
+        'detected_year' => ($detYear >= 2020 && $detYear <= 2050) ? $detYear : 0,
+        'printed_total_cash' => tanzeem_ai_clean_number($parsed['printed_total_cash'] ?? 0),
+        'notes' => trim((string)($parsed['notes'] ?? '')),
+        'entries' => $normalized,
+    ];
+}
+
+/**
+ * Normalize one box's denomination counts and compute exact rupee total.
+ */
+function tanzeem_ai_normalize_collection_box(array $rawBox): array {
+    $denoms = [5000, 1000, 500, 100, 50, 20, 10];
+    $out = [];
+    $notesTotal = 0;
+
+    foreach ($denoms as $d) {
+        $cnt = (int)round(tanzeem_ai_clean_number($rawBox['d' . $d] ?? 0));
+        if ($cnt < 0) {
+            $cnt = 0;
+        }
+        // Guard against AI accidentally putting rupee amount instead of count when clearly a multiple of denomination on huge values?
+        // Leave exact count as AI is instructed; misc catches small coins/unsplit amounts.
+        $out[(string)$d] = $cnt;
+        $notesTotal += ($cnt * $d);
+    }
+
+    $misc = tanzeem_ai_clean_number($rawBox['misc'] ?? 0);
+    $printedTotal = tanzeem_ai_clean_number($rawBox['printed_total'] ?? 0);
+    $computedTotal = round($notesTotal + $misc, 2);
+
+    // If page only wrote a single total for the box without denomination counts, place it in misc so total still matches!
+    if ($computedTotal <= 0 && $printedTotal > 0) {
+        $misc = $printedTotal;
+        $computedTotal = $printedTotal;
+    }
+
+    $out['misc'] = $misc;
+    $out['printed_total'] = $printedTotal;
+    $out['computed_total'] = $computedTotal;
+
+    return $out;
+}
+
+/**
+ * Extract Pakistani currency note counts (5000..10 + misc) for Darbar, Beron, and Andron collection boxes
+ * from a manual tally sheet or slip photo.
+ */
+function tanzeem_ai_scan_collection(string $apiKey, string $base64Image, string $mimeType, array $options = []): array {
+    $targetBox = strtolower(trim((string)($options['target_box'] ?? 'auto')));
+    if (!in_array($targetBox, ['auto', 'darbar', 'beron', 'andron'], true)) {
+        $targetBox = 'auto';
+    }
+    $resolution = ($options['resolution'] ?? 'high') === 'ultra_high' ? 'ultra_high' : 'high';
+
+    $boxSchema = [
+        'type' => 'object',
+        'properties' => [
+            'd5000' => ['type' => 'integer'],
+            'd1000' => ['type' => 'integer'],
+            'd500' => ['type' => 'integer'],
+            'd100' => ['type' => 'integer'],
+            'd50' => ['type' => 'integer'],
+            'd20' => ['type' => 'integer'],
+            'd10' => ['type' => 'integer'],
+            'misc' => ['type' => 'number'],
+            'printed_total' => ['type' => 'number'],
+        ],
+        'required' => ['d5000', 'd1000', 'd500', 'd100', 'd50', 'd20', 'd10', 'misc', 'printed_total'],
+    ];
+
+    $schema = [
+        'type' => 'object',
+        'properties' => [
+            'collection_date' => ['type' => 'string'],
+            'confidence' => ['type' => 'string'],
+            'notes' => ['type' => 'string'],
+            'darbar' => $boxSchema,
+            'beron' => $boxSchema,
+            'andron' => $boxSchema,
+        ],
+        'required' => ['collection_date', 'confidence', 'notes', 'darbar', 'beron', 'andron'],
+    ];
+
+    $boxHint = ($targetBox === 'auto')
+        ? 'Identify which sections belong to Darbar (دربار / دربار معہ / دربار شریف), Beron (مسجد بیرون / بیرون / بیرونی), and Andron (مسجد اندرون / اندرون / اندرونی). If only one box appears and is clearly labeled, populate only that box and leave the others all zeros.'
+        : "The user specified this photo is for the '{$targetBox}' box ONLY. Put all extracted note counts and misc/total under '{$targetBox}' and leave the other two boxes all 0.";
+
+    $systemInstruction = <<<SYS
+You are a precise bilingual (Urdu + English) cash-counting clerk for "Tanzeem Olad Hazrat Haji Bahadur (RA), Kohat".
+Your task is to read a photograph of a handwritten or printed donation box cash tally sheet (چندہ گنتی پرچی / رجسٹر) containing Pakistani Rupee denominations and extract the NOTE COUNTS for up to three collection boxes: `darbar`, `beron`, and `andron`.
+
+Critical Rules:
+1. For `d5000`, `d1000`, `d500`, `d100`, `d50`, `d20`, `d10`, return the INTEGER NUMBER OF NOTES (تعداد), NOT the multiplied rupee value!
+   - Example: if the paper says "5000 x 8 = 40,000" or "5000 — 8", set `d5000` = 8 (NOT 40000).
+   - Example: if the paper ONLY gives the subtotal next to a denomination like "1000 = 15,000" or "500: 6,500" with no separate count, divide by the denomination (`15000 / 1000 = 15`, `6500 / 500 = 13`) to return the exact integer note count!
+2. Put coins (`سکے`, `خوردہ`, `5`, `2`, `1`), leftover unsplit amounts, or `متفرق` in `misc` as a rupee amount.
+3. Convert any Urdu/Arabic digits (۰-۹ / ٠-٩) into standard Western numbers.
+4. {$boxHint}
+5. If a handwritten/printed box total is shown, put it in `printed_total` (else 0). If the sheet only gives a box total with no denomination breakdown, set note counts to 0 and put the box total in `misc` and `printed_total`.
+6. If a collection date is written on the sheet, normalize to YYYY-MM-DD in `collection_date`; otherwise return "".
+7. Provide a concise Urdu+English summary in `notes` mentioning which boxes were read and if anything was unclear.
+SYS;
+
+    $userPrompt = "Extract Pakistani Rupee note counts (`5000, 1000, 500, 100, 50, 20, 10`), `misc` coins/remainder, and `printed_total` for each collection box (`darbar`, `beron`, `andron`) from this tally photo.";
+
+    $apiRes = tanzeem_ai_call_gemini($apiKey, $systemInstruction, $userPrompt, $base64Image, $mimeType, $schema, $resolution);
+    if (empty($apiRes['ok'])) {
+        return $apiRes;
+    }
+
+    $parsed = $apiRes['data'];
+    $rawDate = trim((string)($parsed['collection_date'] ?? ''));
+    $normDate = '';
+    if ($rawDate !== '') {
+        $cand = tanzeem_ai_normalize_date($rawDate, (int)date('m'), (int)date('Y'));
+        if ($cand !== '') {
+            $normDate = $cand;
+        }
+    }
+
+    $conf = strtolower(trim((string)($parsed['confidence'] ?? 'medium')));
+    if (!in_array($conf, ['high', 'medium', 'low'], true)) {
+        $conf = 'medium';
+    }
+
+    return [
+        'ok' => true,
+        'model' => $apiRes['model'],
+        'collection_date' => $normDate,
+        'confidence' => $conf,
+        'notes' => trim((string)($parsed['notes'] ?? '')),
+        'boxes' => [
+            'darbar' => tanzeem_ai_normalize_collection_box(is_array($parsed['darbar'] ?? null) ? $parsed['darbar'] : []),
+            'beron' => tanzeem_ai_normalize_collection_box(is_array($parsed['beron'] ?? null) ? $parsed['beron'] : []),
+            'andron' => tanzeem_ai_normalize_collection_box(is_array($parsed['andron'] ?? null) ? $parsed['andron'] : []),
+        ],
+    ];
 }
 
 /**

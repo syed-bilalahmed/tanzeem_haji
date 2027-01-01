@@ -1,9 +1,55 @@
 <?php
 include 'config.php';
 include_once 'auth_session.php';
+require_once __DIR__ . '/ai_scanner_helper.php';
+
+$isAiAjax = ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['ajax'] ?? '') === 'ai_scan_collection');
+
 if (!has_permission('collections_edit')) {
+    if ($isAiAjax) {
+        header('Content-Type: application/json; charset=utf-8');
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'Access Denied. آپ کو چندہ اندراج کا اختیار نہیں ہے۔'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     die("<div style='text-align:center; margin-top:50px; font-size:20px; font-family:Arial;'>Access Denied. You do not have edit permissions for collections.</div>");
 }
+
+if (empty($_SESSION['collection_ai_csrf'])) {
+    $_SESSION['collection_ai_csrf'] = bin2hex(random_bytes(32));
+}
+$collectionAiCsrf = $_SESSION['collection_ai_csrf'];
+
+if ($isAiAjax) {
+    header('Content-Type: application/json; charset=utf-8');
+    $submittedToken = (string)($_POST['csrf_token'] ?? '');
+    if ($submittedToken === '' || !hash_equals($collectionAiCsrf, $submittedToken)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'error' => 'سیکیورٹی ٹوکن غلط ہے یا سیشن ختم ہو گیا ہے۔ براہِ کرم صفحہ ری فریش کریں۔'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $resolved = tanzeem_ai_resolve_key($pdo);
+    if ($resolved['key'] === '') {
+        echo json_encode(['ok' => false, 'error' => 'Gemini API Key سیٹ نہیں ہے۔ براہِ کرم Admin Settings یا AI اسکین پیج پر API Key محفوظ کریں۔'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $imgCheck = tanzeem_ai_decode_image_payload((string)($_POST['image_data'] ?? ''), (string)($_POST['mime_type'] ?? 'image/jpeg'));
+    if (empty($imgCheck['ok'])) {
+        echo json_encode($imgCheck, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    $scanRes = tanzeem_ai_scan_collection($resolved['key'], $imgCheck['base64'], $imgCheck['mime_type'], [
+        'target_box' => (string)($_POST['target_box'] ?? 'auto'),
+        'resolution' => (string)($_POST['resolution'] ?? 'high'),
+    ]);
+    echo json_encode($scanRes, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$aiKeyStatus = tanzeem_ai_key_status($pdo);
 include 'header.php';
 
 // Fetch Cabinet Members from Database
@@ -481,6 +527,57 @@ $official_fields = [
         width: 100%;
     }
 }
+
+.ce-ai-card {
+    background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 65%, #ecfdf5 100%);
+    border: 1.5px solid #86efac;
+    border-radius: 16px;
+    padding: 16px 20px;
+    box-shadow: 0 4px 16px rgba(5, 150, 105, 0.08);
+}
+
+.ce-ai-drop {
+    border: 2px dashed #10b981;
+    border-radius: 12px;
+    background: #ffffff;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.ce-ai-drop:hover,
+.ce-ai-drop.drag-over {
+    background: #ecfdf5;
+    border-color: #047857;
+}
+
+.ce-ai-thumb-box {
+    background: #0f172a;
+    border-radius: 10px;
+    max-height: 230px;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #cbd5e1;
+}
+
+.ce-ai-thumb-box img {
+    max-width: 100%;
+    max-height: 220px;
+    object-fit: contain;
+    transition: transform 0.2s ease;
+}
+
+.ce-denom-row.ai-filled {
+    animation: aiRowPulse 2s ease;
+}
+
+@keyframes aiRowPulse {
+    0% { background-color: #fef08a; }
+    100% { background-color: transparent; }
+}
 </style>
 
 <div class="collection-entry-page" dir="rtl">
@@ -515,6 +612,9 @@ $official_fields = [
                     <input type="date" id="collectionDateInput" name="collection_date" required value="<?php echo date('Y-m-d'); ?>" class="form-control form-control-lg fw-bold" style="font-family:'Outfit',sans-serif;">
                 </div>
                 <div class="col-md-8 d-flex flex-wrap justify-content-md-end align-items-center gap-2">
+                    <button type="button" onclick="toggleColAiPanel()" class="btn btn-success fw-bold">
+                        <i class="fas fa-camera-retro ms-1"></i> تصویر سے خودکار نمبرز (AI Photo Scan)
+                    </button>
                     <button type="button" onclick="toggleDenominations()" id="toggleDenomBtn" class="btn btn-outline-primary fw-bold">
                         <i class="fas fa-eye-slash ms-1"></i> تفصیلی نوٹ کاؤنٹر چھپائیں (Hide Note Counter)
                     </button>
@@ -523,6 +623,86 @@ $official_fields = [
                     </button>
                 </div>
             </div>
+        </div>
+
+        <!-- AI Collection Photo Auto-Fill Panel -->
+        <div class="ce-ai-card mb-4" id="colAiPanel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="badge bg-success px-3 py-2"><i class="fas fa-wand-magic-sparkles ms-1"></i> AI چندہ گنتی اسکینر</span>
+                    <span class="small text-muted fw-semibold">پرچی / رجسٹر کی تصویر اپلوڈ کریں — AI خودکار طریقے سے دربار، مسجد بیرون اور مسجد اندرون کے نوٹ گن کر خانوں میں ڈال دے گا۔</span>
+                </div>
+                <span class="badge <?php echo $aiKeyStatus['configured'] ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle'; ?>">
+                    <?php echo $aiKeyStatus['configured'] ? '✓ Gemini AI تیار ہے' : '✕ API Key سیٹ نہیں (Settings چیک کریں)'; ?>
+                </span>
+            </div>
+
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-5">
+                    <div class="ce-ai-drop" id="colAiDropzone" onclick="document.getElementById('colAiFileInput').click()">
+                        <i class="fas fa-camera text-success fs-3 mb-1"></i>
+                        <div class="fw-bold text-dark small mb-2">پرچی / گنتی صفحے کی تصویر اپلوڈ یا ڈریگ کریں (Ctrl+V بھی کام کرتا ہے)</div>
+                        <div class="d-flex flex-wrap justify-content-center gap-2" onclick="event.stopPropagation()">
+                            <label class="btn btn-success btn-sm fw-bold mb-0" style="cursor:pointer;">
+                                <i class="fas fa-image ms-1"></i> گیلری / تصویر چنیں
+                                <input type="file" id="colAiFileInput" accept="image/*" class="d-none">
+                            </label>
+                            <label class="btn btn-primary btn-sm fw-bold mb-0" style="cursor:pointer;">
+                                <i class="fas fa-camera ms-1"></i> کیمرہ کھولیں
+                                <input type="file" id="colAiCameraInput" accept="image/*" capture="environment" class="d-none">
+                            </label>
+                        </div>
+                        <div id="colAiImgMeta" class="small text-success fw-bold mt-2" style="display:none;"></div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold mb-1">صندوق (Target Box)</label>
+                            <select id="colAiTargetBox" class="form-select form-select-sm fw-bold">
+                                <option value="auto" selected>خودکار (تینوں یا نام سے)</option>
+                                <option value="darbar">صرف دربار معہ</option>
+                                <option value="beron">صرف مسجد بیرون</option>
+                                <option value="andron">صرف مسجد اندرون</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold mb-1">تصویر کوالٹی (Detail)</label>
+                            <select id="colAiResolution" class="form-select form-select-sm fw-bold">
+                                <option value="high" selected>تیز (High)</option>
+                                <option value="ultra_high">باریک تحریر (Ultra High)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-check-inline mt-1">
+                                <input class="form-check-input" type="checkbox" id="colAiUpdateDate" checked>
+                                <label class="form-check-label small fw-bold" for="colAiUpdateDate">پرچی والی تاریخ بھی خودکار بھریں</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <button type="button" id="btnRunColAiScan" class="btn btn-dark w-100 fw-bold" onclick="runCollectionAiScan()" disabled>
+                                <i class="fas fa-wand-magic-sparkles text-warning ms-1"></i> نمبرز خودکار نکالیں (Pick Numbers)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-3" id="colAiPreviewWrap" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="small fw-bold text-muted">تصویر پری ویو</span>
+                        <div class="btn-group btn-group-sm" dir="ltr">
+                            <button type="button" class="btn btn-outline-secondary py-0" onclick="rotateColAiImage(-90)" title="Rotate Left"><i class="fas fa-undo"></i></button>
+                            <button type="button" class="btn btn-outline-secondary py-0" onclick="rotateColAiImage(90)" title="Rotate Right"><i class="fas fa-redo"></i></button>
+                        </div>
+                    </div>
+                    <div class="ce-ai-thumb-box">
+                        <img id="colAiPreviewImg" src="" alt="Collection Tally Preview">
+                    </div>
+                </div>
+            </div>
+
+            <div id="colAiStatusBanner" class="mt-2 small" style="display:none;"></div>
         </div>
 
         <!-- Live 4-Card KPI Summary Strip -->
@@ -871,6 +1051,247 @@ document.addEventListener('DOMContentLoaded', () => {
 
     calculateTotal();
 });
+
+// ==================== AI Photo Auto-Fill Logic ====================
+const COL_AI_CSRF = <?php echo json_encode($collectionAiCsrf); ?>;
+const COL_DENOMS = [5000, 1000, 500, 100, 50, 20, 10];
+let colAiImgObj = null;
+let colAiRotation = 0;
+let colAiBase64 = '';
+let colAiMime = 'image/jpeg';
+
+function toggleColAiPanel() {
+    const p = document.getElementById('colAiPanel');
+    if (!p) return;
+    const isHidden = (p.style.display === 'none');
+    p.style.display = isHidden ? 'block' : 'none';
+    if (isHidden) p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+['colAiFileInput', 'colAiCameraInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+        el.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                loadCollectionAiFile(e.target.files[0]);
+            }
+        });
+    }
+});
+
+const colDrop = document.getElementById('colAiDropzone');
+if (colDrop) {
+    ['dragenter', 'dragover'].forEach(evt => {
+        colDrop.addEventListener(evt, (e) => {
+            e.preventDefault();
+            colDrop.classList.add('drag-over');
+        });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+        colDrop.addEventListener(evt, (e) => {
+            e.preventDefault();
+            colDrop.classList.remove('drag-over');
+        });
+    });
+    colDrop.addEventListener('drop', (e) => {
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files[0]) loadCollectionAiFile(files[0]);
+    });
+}
+
+document.addEventListener('paste', (e) => {
+    const items = (e.clipboardData || {}).items || [];
+    for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+                loadCollectionAiFile(file);
+                break;
+            }
+        }
+    }
+});
+
+function loadCollectionAiFile(file) {
+    if (!file.type.startsWith('image/')) {
+        alert('براہِ کرم صرف تصویر (JPG/PNG/WebP) منتخب کریں۔');
+        return;
+    }
+    const origKB = Math.round(file.size / 1024);
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+        const img = new Image();
+        img.onload = () => {
+            colAiImgObj = img;
+            colAiRotation = 0;
+            compressCollectionAiImage(origKB);
+        };
+        img.src = evt.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function compressCollectionAiImage(origKB = null) {
+    if (!colAiImgObj) return;
+    const maxDim = 2000;
+    const srcW = colAiImgObj.naturalWidth || colAiImgObj.width;
+    const srcH = colAiImgObj.naturalHeight || colAiImgObj.height;
+    const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+    const drawW = Math.max(1, Math.round(srcW * scale));
+    const drawH = Math.max(1, Math.round(srcH * scale));
+
+    const rot = ((colAiRotation % 360) + 360) % 360;
+    const canvas = document.createElement('canvas');
+    if (rot === 90 || rot === 270) {
+        canvas.width = drawH;
+        canvas.height = drawW;
+    } else {
+        canvas.width = drawW;
+        canvas.height = drawH;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.drawImage(colAiImgObj, -drawW / 2, -drawH / 2, drawW, drawH);
+
+    let dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+    if (dataUrl.length > 2600000) {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+    }
+
+    colAiMime = 'image/jpeg';
+    colAiBase64 = dataUrl.split(',')[1];
+    const compKB = Math.round((colAiBase64.length * 3) / 4 / 1024);
+
+    document.getElementById('colAiPreviewImg').src = dataUrl;
+    document.getElementById('colAiPreviewWrap').style.display = 'block';
+    document.getElementById('btnRunColAiScan').disabled = false;
+
+    const meta = document.getElementById('colAiImgMeta');
+    meta.style.display = 'block';
+    meta.textContent = origKB ? `تیار تصویر: ${compKB} KB (اصل: ${origKB} KB)` : `تیار تصویر: ${compKB} KB (${rot}°)`;
+}
+
+function rotateColAiImage(deg) {
+    colAiRotation += deg;
+    compressCollectionAiImage();
+}
+
+async function runCollectionAiScan() {
+    if (!colAiBase64) {
+        alert('پہلے تصویر منتخب کریں۔');
+        return;
+    }
+
+    const btn = document.getElementById('btnRunColAiScan');
+    const banner = document.getElementById('colAiStatusBanner');
+    const targetBox = document.getElementById('colAiTargetBox').value;
+    const resolution = document.getElementById('colAiResolution').value;
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm ms-1"></span> AI نمبرز پڑھ رہا ہے...';
+    banner.style.display = 'block';
+    banner.className = 'alert alert-info py-2 px-3 mt-2 small mb-0';
+    banner.textContent = 'تصویر سے نوٹوں کی تعداد اور رقوم نکالی جا رہی ہیں...';
+
+    const fd = new FormData();
+    fd.append('ajax', 'ai_scan_collection');
+    fd.append('csrf_token', COL_AI_CSRF);
+    fd.append('image_data', colAiBase64);
+    fd.append('mime_type', colAiMime);
+    fd.append('target_box', targetBox);
+    fd.append('resolution', resolution);
+
+    try {
+        const res = await fetch('add_collection.php', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!data.ok) {
+            banner.className = 'alert alert-danger py-2 px-3 mt-2 small mb-0';
+            banner.textContent = data.error || 'اسکین کرنے میں خرابی پیش آئی۔';
+            return;
+        }
+
+        if (data.collection_date && document.getElementById('colAiUpdateDate').checked) {
+            document.getElementById('collectionDateInput').value = data.collection_date;
+        }
+
+        if (!isDenomsVisible) {
+            toggleDenominations();
+        }
+
+        const boxLabels = { darbar: 'دربار معہ', beron: 'مسجد بیرون', andron: 'مسجد اندرون' };
+        const updatedMsgs = [];
+        const boxes = data.boxes || {};
+
+        BOX_LOCATIONS.forEach(loc => {
+            const bx = boxes[loc];
+            if (!bx) return;
+            const computed = parseFloat(bx.computed_total || 0) || 0;
+            const shouldApply = (targetBox === loc) || (targetBox === 'auto' && computed > 0);
+            if (!shouldApply) return;
+
+            COL_DENOMS.forEach(denom => {
+                const inp = document.getElementById(`cnt_${loc}_${denom}`);
+                const cnt = parseInt(bx[String(denom)] || 0, 10) || 0;
+                if (inp) {
+                    inp.value = cnt > 0 ? cnt : '';
+                    if (cnt > 0) {
+                        const rowEl = document.getElementById(`row_${loc}_${denom}`);
+                        if (rowEl) {
+                            rowEl.classList.remove('ai-filled');
+                            void rowEl.offsetWidth;
+                            rowEl.classList.add('ai-filled');
+                        }
+                    }
+                }
+            });
+
+            const miscEl = document.getElementById(`misc_${loc}`);
+            if (miscEl) {
+                const miscAmt = parseFloat(bx.misc || 0) || 0;
+                miscEl.value = miscAmt > 0 ? miscAmt : 0;
+            }
+
+            const printed = parseFloat(bx.printed_total || 0) || 0;
+            let statusPart = `${boxLabels[loc]}: Rs. ${Math.round(computed).toLocaleString('en-PK')}`;
+            if (printed > 0) {
+                if (Math.abs(computed - printed) < 1) {
+                    statusPart += ' (✓ ٹوٹل میچ)';
+                } else {
+                    statusPart += ` (⚠ پرچی ٹوٹل: Rs. ${Math.round(printed).toLocaleString('en-PK')})`;
+                }
+            }
+            updatedMsgs.push(statusPart);
+        });
+
+        calculateTotal();
+
+        banner.className = 'alert alert-success py-2 px-3 mt-2 small mb-0';
+        const summaryLine = updatedMsgs.length > 0
+            ? updatedMsgs.join(' | ')
+            : 'تصویر میں کوئی واضح چندہ رقم نہیں ملی — برائے مہربانی تصویر گھما کر یا صاف تصویر کے ساتھ دوبارہ کوشش کریں۔';
+        banner.innerHTML = `<strong>✓ نمبرز خانوں میں بھر دیے گئے (${escapeColHtml(data.model || '')}):</strong> ${escapeColHtml(summaryLine)}`
+            + (data.notes ? `<div class="mt-1 text-muted">${escapeColHtml(data.notes)}</div>` : '');
+    } catch (e) {
+        banner.className = 'alert alert-danger py-2 px-3 mt-2 small mb-0';
+        banner.textContent = 'نیٹ ورک یا سرور خرابی: ' + e.message;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-wand-magic-sparkles text-warning ms-1"></i> نمبرز خودکار نکالیں (Pick Numbers)';
+    }
+}
+
+function escapeColHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 </script>
 
 <?php include 'footer.php'; ?>
