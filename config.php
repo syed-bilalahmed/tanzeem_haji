@@ -19,10 +19,12 @@ if (!function_exists('str_contains')) {
 if (!class_exists('TanzeemDbSessionHandler')) {
     class TanzeemDbSessionHandler implements SessionHandlerInterface {
         private $pdo;
-        public function __construct(PDO $pdo) {
+        private $ensureFlag;
+        public function __construct(PDO $pdo, string $ensureFlag = '') {
             $this->pdo = $pdo;
+            $this->ensureFlag = $ensureFlag;
         }
-        public function open(string $path, string $name): bool {
+        private function ensureTable(): void {
             try {
                 $this->pdo->exec("CREATE TABLE IF NOT EXISTS tanzeem_sessions (
                     id VARCHAR(128) NOT NULL PRIMARY KEY,
@@ -30,7 +32,15 @@ if (!class_exists('TanzeemDbSessionHandler')) {
                     last_accessed INT UNSIGNED NOT NULL,
                     KEY idx_tanzeem_sessions_last_accessed (last_accessed)
                 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
+                if ($this->ensureFlag !== '') {
+                    @file_put_contents($this->ensureFlag, (string)time());
+                }
             } catch (PDOException $e) {}
+        }
+        public function open(string $path, string $name): bool {
+            if ($this->ensureFlag === '' || !is_file($this->ensureFlag)) {
+                $this->ensureTable();
+            }
             return true;
         }
         public function close(): bool {
@@ -43,6 +53,7 @@ if (!class_exists('TanzeemDbSessionHandler')) {
                 $row = $stmt->fetch(PDO::FETCH_ASSOC);
                 return $row ? (string)$row['data'] : '';
             } catch (PDOException $e) {
+                $this->ensureTable();
                 return '';
             }
         }
@@ -51,7 +62,13 @@ if (!class_exists('TanzeemDbSessionHandler')) {
                 $stmt = $this->pdo->prepare("INSERT INTO tanzeem_sessions (id, data, last_accessed) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), last_accessed = VALUES(last_accessed)");
                 return $stmt->execute([$id, $data, time()]);
             } catch (PDOException $e) {
-                return false;
+                $this->ensureTable();
+                try {
+                    $stmt = $this->pdo->prepare("INSERT INTO tanzeem_sessions (id, data, last_accessed) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE data = VALUES(data), last_accessed = VALUES(last_accessed)");
+                    return $stmt->execute([$id, $data, time()]);
+                } catch (PDOException $e2) {
+                    return false;
+                }
             }
         }
         public function destroy(string $id): bool {
@@ -120,15 +137,22 @@ try {
     }
 
     $pdo = new PDO("mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4", $username, $password, $pdo_options);
-    $pdo->exec("set names utf8mb4");
     try {
-        // Keep compatibility with MySQL 8/9 for legacy '0000-00-00' rows in funeral_records
-        $pdo->exec("SET SESSION sql_mode = (SELECT REPLACE(REPLACE(@@sql_mode, 'NO_ZERO_DATE', ''), 'NO_ZERO_IN_DATE', ''))");
-    } catch (PDOException $e_mode) {}
+        // Combine utf8mb4 + sql_mode normalization into a single round-trip per connection
+        $pdo->exec("SET NAMES utf8mb4, SESSION sql_mode = (SELECT REPLACE(REPLACE(@@sql_mode, 'NO_ZERO_DATE', ''), 'NO_ZERO_IN_DATE', ''))");
+    } catch (PDOException $e_mode) {
+        try {
+            $pdo->exec("SET NAMES utf8mb4");
+        } catch (PDOException $e_names) {}
+    }
+
+    $boot_key = md5(__FILE__ . '|' . $host . '|' . $dbname . '|' . (string)@filemtime(__FILE__));
+    $sess_cache_file = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'tanzeem_sess_' . $boot_key . '.ok';
+    $schema_cache_file = rtrim(sys_get_temp_dir(), '/\\') . DIRECTORY_SEPARATOR . 'tanzeem_boot_' . $boot_key . '.ok';
 
     if (session_status() === PHP_SESSION_NONE) {
         if (getenv('VERCEL') !== false || getenv('VERCEL_ENV') !== false || getenv('DB_SESSION_STORAGE') === '1') {
-            session_set_save_handler(new TanzeemDbSessionHandler($pdo), true);
+            session_set_save_handler(new TanzeemDbSessionHandler($pdo, $sess_cache_file), true);
         }
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
@@ -146,6 +170,8 @@ try {
 
     include_once __DIR__ . '/finance_helper.php';
 
+    // Run one-time auto-setup & DDL schema checks once per container/server boot to avoid ~15 DDL round-trips on every hit
+    if (!is_file($schema_cache_file)) {
     // Auto-Setup Check (For Plug & Play)
     // We check if 'users' table exists. If not, we assume it's a fresh install.
     try {
@@ -297,6 +323,8 @@ try {
     } catch (PDOException $ex) {
         // Ignore if database/tables are not fully setup
     }
+    @file_put_contents($schema_cache_file, (string)time());
+    } // end one-time container schema guard
 
 } catch(PDOException $e) {
     die("Connection failed: " . $e->getMessage());

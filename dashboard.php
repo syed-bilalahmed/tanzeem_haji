@@ -85,7 +85,7 @@ foreach ($year_summary['months'] as $month_summary) {
             </h3>
             <i class="fas fa-wallet fs-2 text-white-50"></i>
         </div>
-        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($fresh_inc); ?></div>
+        <div class="value my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($fresh_inc); ?></div>
         <div class="small text-white-50">Fresh Income (<?php echo $month ? "Monthly" : "Yearly"; ?>)</div>
     </div>
 
@@ -97,7 +97,7 @@ foreach ($year_summary['months'] as $month_summary) {
             </h3>
             <i class="fas fa-file-invoice-dollar fs-2 text-white-50"></i>
         </div>
-        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($exp_val); ?></div>
+        <div class="value my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($exp_val); ?></div>
         <div class="small text-white-50">Total Expenses (<?php echo $month ? "Monthly" : "Yearly"; ?>)</div>
     </div>
 
@@ -109,7 +109,7 @@ foreach ($year_summary['months'] as $month_summary) {
             </h3>
             <i class="fas fa-chart-line fs-2 text-white-50"></i>
         </div>
-        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($fresh_inc - $exp_val); ?></div>
+        <div class="value my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($fresh_inc - $exp_val); ?></div>
         <div class="small text-white-50">Net Change (Fresh Income - Expenses)</div>
     </div>
 
@@ -121,7 +121,7 @@ foreach ($year_summary['months'] as $month_summary) {
             </h3>
             <i class="fas fa-piggy-bank fs-2 text-white-50"></i>
         </div>
-        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($net_bal); ?></div>
+        <div class="value my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($net_bal); ?></div>
         <div class="small text-white-50">Ending Net Capital Balance</div>
     </div>
 
@@ -134,7 +134,7 @@ foreach ($year_summary['months'] as $month_summary) {
             </h3>
             <i class="fas fa-coins fs-2 text-white-50"></i>
         </div>
-        <div class="value font-monospace my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($total_inc); ?></div>
+        <div class="value my-1" style="font-size: 2.2rem; font-weight: 800; font-family: 'Outfit', sans-serif;">Rs <?php echo number_format($total_inc); ?></div>
         <div class="small text-white-50">Starting Bal + Fresh Income</div>
     </div>
     <?php endif; ?>

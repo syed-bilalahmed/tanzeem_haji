@@ -56,7 +56,8 @@ $org_name = ($lang == 'en') ? ($details['org_name_en'] ?? 'Tanzeem') : ($details
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Jameel+Noori+Nastaleeq&family=Noto+Nastaliq+Urdu:wght@400;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/jameel-noori@1.1.2/jameel-noori.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Outfit:wght@400;600;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     <!-- AOS Animation -->
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
 
@@ -69,10 +70,11 @@ $org_name = ($lang == 'en') ? ($details['org_name_en'] ?? 'Tanzeem') : ($details
         }
 
         body {
-            font-family: <?php echo ($lang == 'ur') ? "'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu'" : "'Poppins'"; ?>, sans-serif;
+            font-family: <?php echo ($lang == 'ur') ? "'Outfit', 'Jameel Noori Nastaleeq', 'JameelNooriNastaliq', 'Noto Nastaliq Urdu'" : "'Outfit', 'Poppins'"; ?>, sans-serif;
             background-color: var(--light-bg);
             overflow-x: hidden;
             text-align: <?php echo $align; ?>;
+            font-variant-numeric: tabular-nums;
         }
 
         /* Navbar Styling */

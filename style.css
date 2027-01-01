@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Outfit:wght@400;500;600;700;800&display=swap');
 
 @font-face {
     font-family: 'Jameel Noori Nastaleeq';
@@ -6,13 +6,31 @@
 }
 
 body {
-    font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Segoe UI', sans-serif;
+    /* Outfit covers Latin & digits 0-9 only; Urdu characters seamlessly fall through to Nastaliq without shrinking numbers */
+    font-family: 'Outfit', 'Jameel Noori Nastaleeq', 'JameelNooriNastaliq', 'Noto Nastaliq Urdu', sans-serif;
     direction: ltr;
     background-color: #eef2f5;
     color: #333;
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    font-variant-numeric: tabular-nums;
+}
+
+input, select, textarea, button, td, th, .value, .badge {
+    font-variant-numeric: tabular-nums;
+}
+
+input[type="number"],
+input[type="date"],
+.amt-input,
+.num-font {
+    font-family: 'Outfit', 'Jameel Noori Nastaleeq', 'JameelNooriNastaliq', 'Noto Nastaliq Urdu', sans-serif;
+}
+
+.table td,
+.table th {
+    font-size: 0.98rem;
 }
 
 /* ... (keep resets) ... */

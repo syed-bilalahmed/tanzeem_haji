@@ -14,4 +14,10 @@
     RewriteRule ^\.git - [F,L]
 </IfModule>
 
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|jpg|jpeg|png|gif|ico|webp|svg|woff2?)$">
+        Header set Cache-Control "public, max-age=3600"
+    </FilesMatch>
+</IfModule>
+
 ErrorDocument 404 /404.php
