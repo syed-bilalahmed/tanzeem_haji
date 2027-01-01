@@ -34,8 +34,9 @@ function tanzeem_ai_fixed_sources(string $type = 'income'): array {
  * Ensure the isolated AI configuration table exists (kept separate from public `settings`).
  */
 function tanzeem_ai_ensure_config_table(PDO $pdo): void {
-    static $ensured = false;
-    if ($ensured) {
+    static $ensured = [];
+    $pdoId = spl_object_id($pdo);
+    if (!empty($ensured[$pdoId])) {
         return;
     }
 
@@ -44,7 +45,7 @@ function tanzeem_ai_ensure_config_table(PDO $pdo): void {
         config_value TEXT NULL,
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $ensured = true;
+    $ensured[$pdoId] = true;
 }
 
 /**
