@@ -231,77 +231,151 @@ foreach ($all_renters as $renter) {
 }
 ?>
 
-<!-- Premium Grid-Aligned Header Row -->
-<div class="row mb-3 align-items-center g-2 no-print">
-    <div class="col-12 col-lg-5 d-flex align-items-center flex-wrap gap-2">
-        <a href="dashboard.php" onclick="return tanzeemGoBack('dashboard.php', event)" class="btn btn-outline-secondary btn-sm tanzeem-back-btn"><i class="fas fa-arrow-right"></i> واپس (Back)</a>
-        <div>
-            <h2 class="section-title mb-0">کرایہ کی تفصیلات (Rents Detail)</h2>
-            <small class="text-muted">دکانات کا کرایہ، بقایا جات اور رسیدوں کا مکمل ریکارڈ</small>
+<div class="rents-page" dir="rtl">
+
+<!-- Page Top Action Bar (Aligned RTL just like add_collection.php) -->
+<div class="tanzeem-page-topbar no-print">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+        <a href="dashboard.php" onclick="return tanzeemGoBack('dashboard.php', event)" class="btn btn-outline-secondary btn-sm tanzeem-back-btn">
+            <i class="fas fa-arrow-right"></i> واپس (Back)
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <span class="rd-title-icon"><i class="fas fa-store"></i></span>
+            <div>
+                <h2 class="section-title mb-0">کرایہ ریکارڈز و وصولی (Shop Rents)</h2>
+                <small class="text-muted">دکانات کا کرایہ، ماہانہ وصولی، واجب الادا بقایا اور A4 رسیدیں</small>
+            </div>
         </div>
     </div>
-    <div class="col-12 col-lg-7 d-flex flex-wrap justify-content-lg-end gap-2">
-        <a href="renters.php" class="btn btn-outline-dark btn-sm"><i class="fas fa-store me-1"></i> دکاندار (Shopkeepers)</a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="renters.php" class="btn btn-outline-dark btn-sm"><i class="fas fa-users me-1"></i> دکاندار (Shopkeepers)</a>
         <?php if($can_rents_edit): ?>
-        <a href="generate_rent_receipt.php" class="btn btn-warning btn-sm"><i class="fas fa-receipt me-1"></i> سنگل رسید (Single Receipt)</a>
-        <a href="generate_rent_receipts_batch.php" class="btn btn-success btn-sm"><i class="fas fa-file-invoice-dollar me-1"></i> بیچ رسیدیں (Batch Receipts)</a>
+        <a href="generate_rent_receipt.php" class="btn btn-outline-success btn-sm"><i class="fas fa-plus-circle me-1"></i> سنگل رسید</a>
+        <a href="generate_rent_receipts_batch.php" class="btn btn-success btn-sm"><i class="fas fa-file-invoice-dollar me-1"></i> بیچ رسیدیں</a>
         <?php endif; ?>
-        <button type="button" onclick="tanzeemRefreshRents(this)" class="btn btn-outline-primary btn-sm" title="ریکارڈ تازہ کریں (Reload Latest Data)"><i class="fas fa-sync-alt me-1"></i> تازہ کریں (Refresh)</button>
-        <button type="button" onclick="tanzeemPrintCurrentPage()" class="btn btn-primary btn-sm"><i class="fas fa-print me-1"></i> پرنٹ A4 (Print)</button>
+        <button type="button" onclick="tanzeemPrintCurrentPage()" class="btn btn-dark btn-sm"><i class="fas fa-print me-1"></i> پرنٹ A4</button>
     </div>
 </div>
 
-<!-- Tabs Navigation (Preserves Active Filters Across Views) -->
-<ul class="nav nav-tabs rents-main-tabs no-print mb-4" dir="rtl">
-    <li class="nav-item">
-        <a class="nav-link <?php echo $tab == 'summary' ? 'active fw-bold' : ''; ?>" href="<?php echo htmlspecialchars($tab_url_summary); ?>">
-            <i class="fas fa-chart-pie me-1"></i> خلاصہ (Summary)
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link <?php echo $tab == 'monthly' ? 'active fw-bold' : ''; ?>" href="<?php echo htmlspecialchars($tab_url_monthly); ?>">
-            <i class="fas fa-calendar-alt me-1"></i> ماہانہ تفصیل (Monthly)
-            <span class="badge bg-success bg-opacity-75 ms-1" style="font-size:0.72rem;"><?php echo count($monthly_records); ?></span>
-        </a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link <?php echo $tab == 'yearly' ? 'active fw-bold' : ''; ?>" href="<?php echo htmlspecialchars($tab_url_yearly); ?>">
-            <i class="fas fa-th me-1"></i> سالانہ تفصیل (Yearly Grid)
-            <span class="badge bg-primary bg-opacity-75 ms-1" style="font-size:0.72rem;"><?php echo count($all_renters); ?></span>
-        </a>
-    </li>
-</ul>
+<!-- Unified Command Card: Tabs Switcher + Active Filter Strip -->
+<div class="rd-command-card no-print mb-4">
+    <div class="rd-tabs-bar">
+        <div class="rd-tab-switcher" role="tablist">
+            <a class="rd-tab-btn <?php echo $tab == 'summary' ? 'active' : ''; ?>" href="<?php echo htmlspecialchars($tab_url_summary); ?>">
+                <i class="fas fa-chart-pie"></i>
+                <span>خلاصہ (Summary)</span>
+            </a>
+            <a class="rd-tab-btn <?php echo $tab == 'monthly' ? 'active' : ''; ?>" href="<?php echo htmlspecialchars($tab_url_monthly); ?>">
+                <i class="fas fa-calendar-alt"></i>
+                <span>ماہانہ تفصیل (Monthly)</span>
+                <span class="rd-tab-count"><?php echo count($monthly_records); ?></span>
+            </a>
+            <a class="rd-tab-btn <?php echo $tab == 'yearly' ? 'active' : ''; ?>" href="<?php echo htmlspecialchars($tab_url_yearly); ?>">
+                <i class="fas fa-th"></i>
+                <span>سالانہ گرڈ (Yearly Grid)</span>
+                <span class="rd-tab-count"><?php echo count($all_renters); ?></span>
+            </a>
+        </div>
+    </div>
+
+    <div class="rd-filter-bar">
+        <?php if ($tab == 'summary'): ?>
+        <form method="GET" action="rents_detail.php" class="rd-filter-grid">
+            <input type="hidden" name="tab" value="summary">
+            <div class="rd-field rd-field-sm">
+                <label class="form-label">سال (Year)</label>
+                <select name="year" class="form-select" onchange="this.form.submit()">
+                    <?php for($yr = date('Y') + 1; $yr >= 2024; $yr--): ?>
+                        <option value="<?php echo $yr; ?>" <?php echo (string)$selected_year === (string)$yr ? 'selected' : ''; ?>><?php echo $yr; ?></option>
+                    <?php endfor; ?>
+                </select>
+            </div>
+            <div class="rd-field rd-field-grow">
+                <label class="form-label">فوری تلاش (Search Shop / Receipt)</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                    <input type="text" id="summarySearchInput" class="form-control border-start-0" placeholder="دکان نمبر، دکاندار کا نام یا رسید نمبر لکھیں..." oninput="filterSummaryArrears(this.value)">
+                </div>
+            </div>
+            <div class="rd-field-actions">
+                <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-filter"></i> فلٹر</button>
+                <button type="button" onclick="tanzeemRefreshRents(this)" class="btn btn-outline-primary btn-sm" title="تازہ کریں"><i class="fas fa-sync-alt"></i> ریفریش</button>
+                <a href="rents_detail.php?tab=summary" class="btn btn-outline-secondary btn-sm" title="صاف کریں"><i class="fas fa-undo"></i> صاف</a>
+            </div>
+        </form>
+        <?php elseif ($tab == 'monthly'): ?>
+        <form method="GET" action="rents_detail.php" class="rd-filter-grid" id="monthlyFilterForm">
+            <input type="hidden" name="tab" value="monthly">
+            <input type="hidden" name="subtab" id="monthlySubtabInput" value="<?php echo htmlspecialchars($subtab); ?>">
+            <div class="rd-field rd-field-sm">
+                <label class="form-label">مہینہ (Month)</label>
+                <select name="month_name" class="form-select" onchange="this.form.submit()">
+                    <?php foreach($month_map as $eng_month => $urdu_month): ?>
+                        <option value="<?php echo $eng_month; ?>" <?php echo $selected_month_name === $eng_month ? 'selected' : ''; ?>><?php echo $urdu_month; ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="rd-field rd-field-xs">
+                <label class="form-label">سال (Year)</label>
+                <select name="month_year" class="form-select" onchange="this.form.submit()">
+                    <?php for($yr = date('Y') + 1; $yr >= 2024; $yr--): ?>
+                        <option value="<?php echo $yr; ?>" <?php echo (string)$selected_month_year === (string)$yr ? 'selected' : ''; ?>><?php echo $yr; ?></option>
+                    <?php endfor; ?>
+                </select>
+            </div>
+            <div class="rd-field rd-field-grow">
+                <label class="form-label">فوری تلاش (Search Receipt / Shopkeeper)</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                    <input type="text" id="monthlySearchInput" class="form-control border-start-0" placeholder="دکان نمبر، دکان، دکاندار یا رسید نمبر تلاش کریں..." oninput="filterMonthlyTables(this.value)">
+                </div>
+            </div>
+            <div class="rd-field-actions">
+                <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-filter"></i> فلٹر</button>
+                <button type="button" onclick="tanzeemRefreshRents(this)" class="btn btn-outline-primary btn-sm" title="تازہ کریں"><i class="fas fa-sync-alt"></i> ریفریش</button>
+                <a href="rents_detail.php?tab=monthly" class="btn btn-outline-secondary btn-sm" title="موجودہ مہینہ"><i class="fas fa-undo"></i> موجودہ مہینہ</a>
+            </div>
+        </form>
+        <?php else: ?>
+        <form method="GET" action="rents_detail.php" class="rd-filter-grid">
+            <input type="hidden" name="tab" value="yearly">
+            <div class="rd-field rd-field-xs">
+                <label class="form-label">سال (Year)</label>
+                <select name="year" class="form-select" onchange="this.form.submit()">
+                    <?php for($yr = date('Y') + 1; $yr >= 2024; $yr--): ?>
+                        <option value="<?php echo $yr; ?>" <?php echo (string)$selected_year === (string)$yr ? 'selected' : ''; ?>><?php echo $yr; ?></option>
+                    <?php endfor; ?>
+                </select>
+            </div>
+            <div class="rd-field rd-field-sm">
+                <label class="form-label">اسٹیٹس (Status)</label>
+                <select id="yearlyStatusFilter" class="form-select" onchange="filterYearlyMatrix()">
+                    <option value="all">تمام دکانات (All)</option>
+                    <option value="has_unpaid">بقایا مہینے والی (Has Unpaid)</option>
+                    <option value="all_paid">مکمل ادا شدہ (All Paid)</option>
+                </select>
+            </div>
+            <div class="rd-field rd-field-grow">
+                <label class="form-label">فوری تلاش (Search Shop / Owner)</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="fas fa-search"></i></span>
+                    <input type="text" id="yearlySearchInput" class="form-control border-start-0" placeholder="دکان نمبر یا دکاندار کا نام تلاش کریں..." oninput="filterYearlyMatrix()">
+                </div>
+            </div>
+            <div class="rd-field-actions">
+                <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-filter"></i> فلٹر</button>
+                <button type="button" onclick="tanzeemRefreshRents(this)" class="btn btn-outline-primary btn-sm" title="تازہ کریں"><i class="fas fa-sync-alt"></i> ریفریش</button>
+                <a href="rents_detail.php?tab=yearly" class="btn btn-outline-secondary btn-sm" title="صاف کریں"><i class="fas fa-undo"></i> صاف</a>
+            </div>
+        </form>
+        <?php endif; ?>
+    </div>
+</div>
 
 <div class="tab-content">
     
     <?php if ($tab == 'summary'): ?>
     <!-- === SUMMARY DASHBOARD TAB === -->
-    
-    <!-- Easy-Access Filter & Quick Search Card -->
-    <div class="card border-0 shadow-sm p-3 p-md-4 mb-4 no-print rents-filter-box" dir="rtl">
-        <form method="GET" action="rents_detail.php" class="row align-items-end g-2 tanzeem-filter-row">
-            <input type="hidden" name="tab" value="summary">
-            <div class="col-12 col-sm-4 col-md-3">
-                <label class="form-label fw-bold"><i class="fas fa-calendar-alt text-success me-1"></i> سال منتخب کریں (Year):</label>
-                <select name="year" class="form-select" onchange="this.form.submit()">
-                    <?php for($yr = date('Y') + 1; $yr >= 2024; $yr--): ?>
-                        <option value="<?php echo $yr; ?>" <?php echo (string)$selected_year === (string)$yr ? 'selected' : ''; ?>>
-                            <?php echo $yr; ?>
-                        </option>
-                    <?php endfor; ?>
-                </select>
-            </div>
-            <div class="col-12 col-sm-8 col-md-5">
-                <label class="form-label fw-bold"><i class="fas fa-search text-primary me-1"></i> فوری تلاش (Filter Shop / Receipt):</label>
-                <input type="text" id="summarySearchInput" class="form-control" placeholder="دکان نمبر، دکاندار کا نام یا رسید نمبر..." oninput="filterSummaryArrears(this.value)">
-            </div>
-            <div class="col-12 col-md-4 d-flex flex-wrap gap-2">
-                <button type="submit" class="btn btn-success flex-fill"><i class="fas fa-filter me-1"></i> فلٹر</button>
-                <a href="rents_detail.php?tab=summary" class="btn btn-outline-secondary flex-fill"><i class="fas fa-undo me-1"></i> صاف (Reset)</a>
-                <button type="button" onclick="tanzeemRefreshRents(this)" class="btn btn-outline-primary flex-fill"><i class="fas fa-sync-alt me-1"></i> ریفریش</button>
-            </div>
-        </form>
-    </div>
 
     <div class="print-only rents-print-header mb-3" dir="rtl">
         <div class="d-flex align-items-center justify-content-between border-bottom border-2 border-dark pb-2 mb-2">
@@ -324,130 +398,168 @@ foreach ($all_renters as $renter) {
         کل واجب الادا: Rs. <?php echo number_format($total_outstanding_arrears); ?>
     </div>
 
-    <!-- Summary Stats Grid (Matches dashboard.php look) -->
-    <div class="stats-grid mb-4 no-print text-end" dir="rtl">
-        <!-- Card 1: Active Shops -->
-        <div class="stat-card blue">
-            <h3>کل دکاندار (Active Shops)</h3>
-            <div class="value"><?php echo count($all_renters); ?></div>
-            <div class="small text-muted">Active Shopkeepers</div>
+    <!-- Executive KPI Cards -->
+    <div class="rd-kpi-grid rd-kpi-4 mb-4 no-print">
+        <div class="rd-kpi-card theme-blue">
+            <div class="rd-kpi-label">
+                <span>کل فعال دکانیں (Active Shops)</span>
+                <i class="fas fa-store text-primary"></i>
+            </div>
+            <div class="rd-kpi-value"><?php echo count($all_renters); ?></div>
+            <div class="rd-kpi-sub">Active Shopkeepers</div>
         </div>
-        <!-- Card 2: Expected Monthly Rent -->
-        <div class="stat-card green">
-            <h3>ماہانہ متوقع کرایہ (Expected Rent)</h3>
-            <div class="value"><?php echo number_format($total_expected_monthly); ?></div>
-            <div class="small text-muted">Expected Monthly Rent</div>
+
+        <div class="rd-kpi-card theme-emerald">
+            <div class="rd-kpi-label">
+                <span>ماہانہ متوقع کرایہ (Monthly Target)</span>
+                <i class="fas fa-coins text-success"></i>
+            </div>
+            <div class="rd-kpi-value">Rs <?php echo number_format($total_expected_monthly); ?></div>
+            <div class="rd-kpi-sub">Expected Monthly Rent</div>
         </div>
-        <!-- Card 3: Collected Selected Year -->
-        <div class="stat-card orange">
-            <h3>سالانہ وصولی (<?php echo htmlspecialchars($selected_year); ?>)</h3>
-            <div class="value"><?php echo number_format($total_selected_year_received); ?></div>
-            <div class="small text-muted">Selected Year Total (This Month: Rs. <?php echo number_format($total_current_month_received); ?>)</div>
+
+        <div class="rd-kpi-card theme-grand">
+            <div class="rd-kpi-label">
+                <span>سالانہ وصولی (<?php echo htmlspecialchars($selected_year); ?>)</span>
+                <i class="fas fa-wallet text-warning"></i>
+            </div>
+            <div class="rd-kpi-value">Rs <?php echo number_format($total_selected_year_received); ?></div>
+            <div class="rd-kpi-sub">Current Month: Rs <?php echo number_format($total_current_month_received); ?></div>
         </div>
-        <!-- Card 4: Total Arrears -->
-        <div class="stat-card red">
-            <h3>کل واجب الادا رقم (Total Arrears)</h3>
-            <div class="value"><?php echo number_format($total_outstanding_arrears); ?></div>
-            <div class="small text-muted">Total Remaining Arrears</div>
+
+        <div class="rd-kpi-card theme-rose">
+            <div class="rd-kpi-label">
+                <span>کل واجب الادا بقایا (Total Arrears)</span>
+                <i class="fas fa-exclamation-triangle text-danger"></i>
+            </div>
+            <div class="rd-kpi-value text-danger">Rs <?php echo number_format($total_outstanding_arrears); ?></div>
+            <div class="rd-kpi-sub">Remaining Arrears Balance</div>
         </div>
     </div>
 
-    <!-- Content Split Row -->
-    <div class="row g-4 text-end rents-summary-split" dir="rtl">
-        <!-- Monthly breakdown in selected year -->
-        <div class="col-12 col-lg-6">
-            <div class="card border-0 shadow-sm p-3 p-md-4 inner-section-card">
-                <h5 class="inner-section-title text-end" dir="rtl"><i class="fas fa-chart-bar me-1"></i> سالانہ ماہانہ وصولی (Monthly Collections in <?php echo htmlspecialchars($selected_year); ?>)</h5>
-                <div class="table-responsive">
-                <table class="table table-bordered table-striped text-center align-middle mb-0" dir="rtl">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>مہینہ</th>
-                            <th>رسیدیں (Receipts)</th>
-                            <th>کل رقم (Total Received)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php
-                        $month_names_urdu = [
-                            1 => 'جنوری', 2 => 'فروری', 3 => 'مارچ', 4 => 'اپریل',
-                            5 => 'مئی', 6 => 'جون', 7 => 'جولائی', 8 => 'اگست',
-                            9 => 'ستمبر', 10 => 'اکتوبر', 11 => 'نومبر', 12 => 'دسمبر'
-                        ];
-                        $grand_total_summary = 0;
-                        for ($m = 1; $m <= 12; $m++): 
-                            $grand_total_summary += $monthly_breakdown[$m]['received'];
-                        ?>
-                            <tr>
-                                <td class="fw-bold"><?php echo $month_names_urdu[$m]; ?></td>
-                                <td><?php echo $monthly_breakdown[$m]['count']; ?></td>
-                                <td class="table-success fw-bold"><?php echo number_format($monthly_breakdown[$m]['received']); ?> روپے</td>
-                            </tr>
-                        <?php endfor; ?>
-                        <tr class="table-dark fw-bold">
-                            <td>مجموعی وصولی:</td>
-                            <td colspan="2" class="text-start"><?php echo number_format($grand_total_summary); ?> روپے</td>
-                        </tr>
-                    </tbody>
-                </table>
+    <!-- Balanced Split Panels (7/5 on XL Screens) -->
+    <div class="row g-3 g-lg-4 rents-summary-split">
+        <!-- Outstanding Arrears Panel (Primary Actionable List on RTL Right) -->
+        <div class="col-12 col-xl-7">
+            <div class="rd-panel-card h-100">
+                <div class="rd-panel-header theme-rose">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-hand-holding-usd"></i>
+                        <span>واجب الادا بقایا جات (Outstanding Balances)</span>
+                    </div>
+                    <span class="badge bg-white text-danger fw-bold px-2 py-1" id="summaryArrearsBadge"></span>
+                </div>
+                <div class="rd-panel-body p-0">
+                    <div class="table-responsive">
+                        <table class="table rd-table text-center align-middle mb-0" id="summaryArrearsTable" dir="rtl">
+                            <thead>
+                                <tr>
+                                    <th>دکان نمبر</th>
+                                    <th>دکاندار</th>
+                                    <th>آخری رسید</th>
+                                    <th>بقایا رقم (Balance)</th>
+                                    <th class="no-print">ایکشن</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php 
+                                $has_arrears = false;
+                                foreach ($all_renters as $r):
+                                    $renter_id = $r['id'];
+                                    if (isset($latest_receipts_by_renter[$renter_id]) && $latest_receipts_by_renter[$renter_id]['remaining_balance'] > 0):
+                                        $rc = $latest_receipts_by_renter[$renter_id];
+                                        $has_arrears = true;
+                                        $s_search = strtolower(trim(($r['shop_no'] ?? '') . ' ' . ($r['shopkeeper_name'] ?? '') . ' ' . ($r['shop_name'] ?? '') . ' ' . ($rc['receipt_no'] ?? '')));
+                                ?>
+                                    <tr class="summary-arrear-row" data-search="<?php echo htmlspecialchars($s_search, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <td><span class="rd-shop-pill"><?php echo htmlspecialchars($r['shop_no']); ?></span></td>
+                                        <td class="fw-semibold text-start"><?php echo htmlspecialchars($r['shopkeeper_name']); ?></td>
+                                        <td>
+                                            <span class="rd-receipt-pill">#<?php echo htmlspecialchars($rc['receipt_no']); ?></span>
+                                            <small class="d-block text-muted mt-1"><?php echo date('d-m-Y', strtotime($rc['receipt_date'])); ?></small>
+                                        </td>
+                                        <td><span class="rd-amt-danger">Rs <?php echo number_format($rc['remaining_balance']); ?></span></td>
+                                        <td class="no-print">
+                                            <a href="generate_rent_receipt.php?renter_id=<?php echo $r['id']; ?>&arrears=<?php echo $rc['remaining_balance']; ?>" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="بقایا وصول کریں"><i class="fas fa-receipt"></i> وصول کریں</a>
+                                        </td>
+                                    </tr>
+                                <?php 
+                                    endif;
+                                endforeach; 
+                                if (!$has_arrears):
+                                ?>
+                                    <tr id="summaryEmptyStatic">
+                                        <td colspan="5" class="text-success fw-bold py-4">کوئی بقایا جات نہیں ہیں! (All clear)</td>
+                                    </tr>
+                                <?php endif; ?>
+                                <tr id="summaryNoMatchRow" style="display:none;">
+                                    <td colspan="5" class="text-muted fw-bold py-4">تلاش کے مطابق کوئی بقایا ریکارڈ نہیں ملا۔</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Outstanding arrears table -->
-        <div class="col-12 col-lg-6">
-            <div class="card border-0 shadow-sm p-3 p-md-4 inner-section-card">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-bottom pb-2 mb-3">
-                    <h5 class="mb-0 fw-bold text-danger" dir="rtl"><i class="fas fa-hand-holding-usd me-1"></i> واجب الادا بقایا جات (Outstanding Balances)</h5>
-                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle" id="summaryArrearsBadge"></span>
+        <!-- Monthly Breakdown Panel -->
+        <div class="col-12 col-xl-5">
+            <div class="rd-panel-card h-100">
+                <div class="rd-panel-header theme-emerald">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>ماہانہ وصولی خلاصہ — <?php echo htmlspecialchars($selected_year); ?></span>
+                    </div>
+                    <span class="badge bg-white text-success fw-bold px-2 py-1">12 Months</span>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-striped text-center align-middle mb-0" dir="rtl" id="summaryArrearsTable" style="font-size: 14px;">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>دکان نمبر</th>
-                                <th>دکاندار</th>
-                                <th>آخری رسید</th>
-                                <th>بقایا رقم (Balance)</th>
-                                <th class="no-print">ایکشن</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php 
-                            $has_arrears = false;
-                            foreach ($all_renters as $r):
-                                $renter_id = $r['id'];
-                                if (isset($latest_receipts_by_renter[$renter_id]) && $latest_receipts_by_renter[$renter_id]['remaining_balance'] > 0):
-                                    $rc = $latest_receipts_by_renter[$renter_id];
-                                    $has_arrears = true;
-                                    $s_search = strtolower(trim(($r['shop_no'] ?? '') . ' ' . ($r['shopkeeper_name'] ?? '') . ' ' . ($r['shop_name'] ?? '') . ' ' . ($rc['receipt_no'] ?? '')));
-                            ?>
-                                <tr class="summary-arrear-row" data-search="<?php echo htmlspecialchars($s_search, ENT_QUOTES, 'UTF-8'); ?>">
-                                    <td class="fw-bold"><?php echo htmlspecialchars($r['shop_no']); ?></td>
-                                    <td><?php echo htmlspecialchars($r['shopkeeper_name']); ?></td>
-                                    <td>
-                                        <small class="d-block text-muted">رسید نمبر: <?php echo htmlspecialchars($rc['receipt_no']); ?></small>
-                                        <small class="text-muted"><?php echo date('d-m-Y', strtotime($rc['receipt_date'])); ?></small>
-                                    </td>
-                                    <td class="table-danger fw-bold text-danger"><?php echo number_format($rc['remaining_balance']); ?></td>
-                                    <td class="no-print">
-                                        <a href="generate_rent_receipt.php?renter_id=<?php echo $r['id']; ?>&arrears=<?php echo $rc['remaining_balance']; ?>" class="btn btn-sm btn-outline-danger py-1 px-3" style="border-radius: 20px; font-size: 0.8rem; font-weight: 600;" title="بقایا وصول کریں"><i class="fas fa-receipt me-1"></i> وصول کریں</a>
-                                    </td>
+                <div class="rd-panel-body p-0">
+                    <div class="table-responsive">
+                        <table class="table rd-table no-min-width text-center align-middle mb-0" dir="rtl">
+                            <thead>
+                                <tr>
+                                    <th>مہینہ</th>
+                                    <th>رسیدیں</th>
+                                    <th>وصول شدہ رقم</th>
                                 </tr>
-                            <?php 
-                                endif;
-                            endforeach; 
-                            if (!$has_arrears):
-                            ?>
-                                <tr id="summaryEmptyStatic">
-                                    <td colspan="5" class="text-success fw-bold">کوئی بقایا جات نہیں ہیں! (All clear)</td>
+                            </thead>
+                            <tbody>
+                                <?php
+                                $month_names_urdu = [
+                                    1 => 'جنوری', 2 => 'فروری', 3 => 'مارچ', 4 => 'اپریل',
+                                    5 => 'مئی', 6 => 'جون', 7 => 'جولائی', 8 => 'اگست',
+                                    9 => 'ستمبر', 10 => 'اکتوبر', 11 => 'نومبر', 12 => 'دسمبر'
+                                ];
+                                $grand_total_summary = 0;
+                                for ($m = 1; $m <= 12; $m++): 
+                                    $grand_total_summary += $monthly_breakdown[$m]['received'];
+                                    $cnt_m = (int)$monthly_breakdown[$m]['count'];
+                                    $rec_m = (float)$monthly_breakdown[$m]['received'];
+                                ?>
+                                    <tr>
+                                        <td class="fw-bold text-dark"><?php echo $month_names_urdu[$m]; ?></td>
+                                        <td>
+                                            <?php if ($cnt_m > 0): ?>
+                                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle"><?php echo $cnt_m; ?></span>
+                                            <?php else: ?>
+                                                <span class="text-muted">0</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td>
+                                            <?php if ($rec_m > 0): ?>
+                                                <span class="rd-amt-success">Rs <?php echo number_format($rec_m); ?></span>
+                                            <?php else: ?>
+                                                <span class="text-muted">—</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endfor; ?>
+                                <tr class="rd-grand-row">
+                                    <td>مجموعی وصولی (<?php echo htmlspecialchars($selected_year); ?>):</td>
+                                    <td colspan="2" class="text-start fw-bold">Rs <?php echo number_format($grand_total_summary); ?> روپے</td>
                                 </tr>
-                            <?php endif; ?>
-                            <tr id="summaryNoMatchRow" style="display:none;">
-                                <td colspan="5" class="text-muted fw-bold py-3">تلاش کے مطابق کوئی بقایا ریکارڈ نہیں ملا۔</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -455,43 +567,6 @@ foreach ($all_renters as $renter) {
 
     <?php elseif ($tab == 'monthly'): ?>
     <!-- === MONTHLY DETAILS TAB === -->
-    
-    <!-- Easy-Access Filter & Quick Search Card -->
-    <div class="card border-0 shadow-sm p-3 p-md-4 mb-4 no-print rents-filter-box" dir="rtl">
-        <form method="GET" action="rents_detail.php" class="row align-items-end g-2 tanzeem-filter-row" id="monthlyFilterForm">
-            <input type="hidden" name="tab" value="monthly">
-            <input type="hidden" name="subtab" id="monthlySubtabInput" value="<?php echo htmlspecialchars($subtab); ?>">
-            <div class="col-6 col-md-3 col-lg-2">
-                <label class="form-label fw-bold">مہینہ (Month):</label>
-                <select name="month_name" class="form-select" onchange="this.form.submit()">
-                    <?php foreach($month_map as $eng_month => $urdu_month): ?>
-                        <option value="<?php echo $eng_month; ?>" <?php echo $selected_month_name === $eng_month ? 'selected' : ''; ?>>
-                            <?php echo $urdu_month; ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-6 col-md-2 col-lg-2">
-                <label class="form-label fw-bold">سال (Year):</label>
-                <select name="month_year" class="form-select" onchange="this.form.submit()">
-                    <?php for($yr = date('Y') + 1; $yr >= 2024; $yr--): ?>
-                        <option value="<?php echo $yr; ?>" <?php echo (string)$selected_month_year === (string)$yr ? 'selected' : ''; ?>>
-                            <?php echo $yr; ?>
-                        </option>
-                    <?php endfor; ?>
-                </select>
-            </div>
-            <div class="col-12 col-md-4 col-lg-4">
-                <label class="form-label fw-bold"><i class="fas fa-search text-primary me-1"></i> فوری تلاش (Shop / Renter / Receipt):</label>
-                <input type="text" id="monthlySearchInput" class="form-control" placeholder="دکان نمبر، دکان، دکاندار یا رسید نمبر..." oninput="filterMonthlyTables(this.value)">
-            </div>
-            <div class="col-12 col-md-3 col-lg-4 d-flex flex-wrap gap-2">
-                <button type="submit" class="btn btn-success flex-fill"><i class="fas fa-filter me-1"></i> فلٹر</button>
-                <a href="rents_detail.php?tab=monthly" class="btn btn-outline-secondary flex-fill"><i class="fas fa-undo me-1"></i> موجودہ مہینہ</a>
-                <button type="button" onclick="tanzeemRefreshRents(this)" class="btn btn-outline-primary flex-fill"><i class="fas fa-sync-alt me-1"></i> ریفریش</button>
-            </div>
-        </form>
-    </div>
 
     <div class="print-only rents-print-header mb-3" dir="rtl">
         <div class="d-flex align-items-center justify-content-between border-bottom border-2 border-dark pb-2 mb-2">
@@ -513,176 +588,193 @@ foreach ($all_renters as $renter) {
     </div>
     
     <?php if(isset($_GET['msg']) && $_GET['msg'] == 'deleted'): ?>
-        <div class="alert alert-success mt-2">رسید کامیابی سے ڈیلیٹ ہو گئی۔ (Receipt deleted successfully)</div>
+        <div class="alert alert-success alert-dismissible fade show mb-3 no-print"><i class="fas fa-check-circle me-1"></i> رسید کامیابی سے ڈیلیٹ ہو گئی۔ (Receipt deleted successfully)<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
     <?php elseif(isset($_GET['msg']) && $_GET['msg'] == 'batch_deleted'): ?>
-        <div class="alert alert-success mt-2">منتخب کردہ رسیدیں کامیابی سے ڈیلیٹ ہو گئیں۔ (Selected receipts deleted successfully)</div>
+        <div class="alert alert-success alert-dismissible fade show mb-3 no-print"><i class="fas fa-check-circle me-1"></i> منتخب کردہ رسیدیں کامیابی سے ڈیلیٹ ہو گئیں۔ (Selected receipts deleted successfully)<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
     <?php endif; ?>
 
-    <!-- Monthly stats row (Matches dashboard.php look) -->
-    <div class="stats-grid mb-4 no-print text-end" dir="rtl">
-        <div class="stat-card blue">
-            <h3>کل وصول شدہ رقم</h3>
-            <div class="value"><?php echo number_format($total_monthly_received); ?> روپے</div>
-            <div class="small text-muted">Total Received</div>
+    <!-- Monthly Executive KPI Cards -->
+    <div class="rd-kpi-grid rd-kpi-3 mb-4 no-print">
+        <div class="rd-kpi-card theme-grand">
+            <div class="rd-kpi-label">
+                <span>کل وصول شدہ رقم (<?php echo htmlspecialchars($selected_month_urdu); ?>)</span>
+                <i class="fas fa-coins text-warning"></i>
+            </div>
+            <div class="rd-kpi-value">Rs <?php echo number_format($total_monthly_received); ?></div>
+            <div class="rd-kpi-sub">Total Monthly Rent Collected</div>
         </div>
-        <div class="stat-card green">
-            <h3>وصول شدہ دکانیں</h3>
-            <div class="value"><?php echo $paid_renters_count; ?> / <?php echo count($all_renters); ?></div>
-            <div class="small text-muted">Paid Shopkeepers</div>
+
+        <div class="rd-kpi-card theme-emerald">
+            <div class="rd-kpi-label">
+                <span>وصول شدہ دکانیں (Paid Shops)</span>
+                <i class="fas fa-check-circle text-success"></i>
+            </div>
+            <div class="rd-kpi-value text-success"><?php echo $paid_renters_count; ?> <small class="fs-6 text-muted">/ <?php echo count($all_renters); ?></small></div>
+            <div class="rd-kpi-sub">Paid Shopkeepers This Month</div>
         </div>
-        <div class="stat-card red">
-            <h3>غیر وصول شدہ دکانیں</h3>
-            <div class="value"><?php echo count($unpaid_renters); ?></div>
-            <div class="small text-muted">Unpaid Shopkeepers</div>
+
+        <div class="rd-kpi-card theme-rose">
+            <div class="rd-kpi-label">
+                <span>غیر وصول شدہ دکانیں (Unpaid Shops)</span>
+                <i class="fas fa-clock text-danger"></i>
+            </div>
+            <div class="rd-kpi-value text-danger"><?php echo count($unpaid_renters); ?></div>
+            <div class="rd-kpi-sub">Pending Rent Shopkeepers</div>
         </div>
     </div>
 
-    <!-- Main Content Table Card -->
-    <div class="card border-0 shadow-sm p-3 p-md-4">
-        <!-- Inner Pills for Received vs Unpaid -->
-        <div class="d-flex justify-content-center mb-4 no-print">
-            <ul class="nav nav-pills flex-wrap justify-content-center" id="monthlySubTabs" role="tablist">
+    <!-- Main Monthly Table Panel -->
+    <div class="rd-panel-card">
+        <div class="rd-panel-header theme-slate flex-wrap gap-2 no-print">
+            <!-- Sub-Tab Pills -->
+            <ul class="nav nav-pills rd-sub-pills mb-0" id="monthlySubTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link <?php echo $subtab === 'received' ? 'active' : ''; ?> btn-sm px-3" id="received-tab" data-bs-toggle="pill" data-bs-target="#received-view" data-subtab="received" type="button" role="tab">وصول شدہ رسیدیں (Received Receipts - <?php echo count($monthly_records); ?>)</button>
+                    <button class="nav-link <?php echo $subtab === 'received' ? 'active' : ''; ?>" id="received-tab" data-bs-toggle="pill" data-bs-target="#received-view" data-subtab="received" type="button" role="tab">
+                        <i class="fas fa-receipt me-1"></i> وصول شدہ رسیدیں (<?php echo count($monthly_records); ?>)
+                    </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link <?php echo $subtab === 'unpaid' ? 'active' : ''; ?> btn-sm px-3" id="unpaid-tab" data-bs-toggle="pill" data-bs-target="#unpaid-view" data-subtab="unpaid" type="button" role="tab">غیر وصول شدہ دکاندار (Unpaid Renters - <?php echo count($unpaid_renters); ?>)</button>
+                    <button class="nav-link <?php echo $subtab === 'unpaid' ? 'active' : ''; ?>" id="unpaid-tab" data-bs-toggle="pill" data-bs-target="#unpaid-view" data-subtab="unpaid" type="button" role="tab">
+                        <i class="fas fa-user-clock me-1"></i> غیر وصول شدہ دکاندار (<?php echo count($unpaid_renters); ?>)
+                    </button>
                 </li>
             </ul>
+
+            <!-- Contextual Batch Action Bar (Visible cleanly when Received Tab is active) -->
+            <?php if($can_rents_edit): ?>
+            <div class="d-flex flex-wrap gap-2 align-items-center" id="monthlyBatchActionsBar" style="<?php echo $subtab === 'unpaid' ? 'display:none !important;' : ''; ?>">
+                <button type="button" class="btn btn-primary btn-sm" onclick="handleBatchPrint(this)"><i class="fas fa-print"></i> منتخب A4 پرنٹ</button>
+                <button type="button" class="btn btn-warning btn-sm" onclick="handleBatchEdit()"><i class="fas fa-edit"></i> ایڈٹ</button>
+                <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+                <button type="button" class="btn btn-danger btn-sm" onclick="handleBatchDelete()"><i class="fas fa-trash-alt"></i> ڈیلیٹ</button>
+                <?php endif; ?>
+            </div>
+            <?php endif; ?>
         </div>
 
-        <div class="tab-content" id="monthlySubTabContent">
-            <!-- Received Receipts View -->
-            <div class="tab-pane fade <?php echo $subtab === 'received' ? 'show active' : ''; ?>" id="received-view" role="tabpanel">
-                <!-- Batch Actions -->
-                <?php if($can_rents_edit): ?>
-                <div class="no-print d-flex flex-wrap justify-content-start gap-2 mb-3">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="handleBatchPrint(this)"><i class="fas fa-print me-1"></i> منتخب کردہ A4 پرنٹ کریں (Print Selected)</button>
-                    <button type="button" class="btn btn-warning btn-sm" onclick="handleBatchEdit()"><i class="fas fa-edit me-1"></i> منتخب کردہ ایڈٹ کریں (Edit Selected)</button>
-                    <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="handleBatchDelete()"><i class="fas fa-trash-alt me-1"></i> منتخب کردہ ڈیلیٹ کریں (Delete Selected)</button>
-                    <?php endif; ?>
-                </div>
-                <?php endif; ?>
-
-                <form id="batchActionForm" method="POST" action="batch_delete_rent_receipts.php">
-                <div class="table-responsive">
-                    <table class="table table-bordered table-sm text-center align-middle mb-0" id="monthlyReceivedTable" dir="rtl">
-                        <thead class="table-dark">
-                            <tr>
-                                <?php if($can_rents_edit): ?>
-                                <th class="no-print"><input type="checkbox" id="selectAll"></th>
-                                <?php endif; ?>
-                                <th>رسید نمبر</th>
-                                <th>تاریخ (Date)</th>
-                                <th>دکان نمبر</th>
-                                <th>دکان کا نام</th>
-                                <th>دکاندار</th>
-                                <th>مہینہ (Month)</th>
-                                <th>وصول شدہ (Received)</th>
-                                <th class="no-print">ایکشن (Actions)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (count($monthly_records) > 0): ?>
-                                <?php foreach ($monthly_records as $rec):
-                                    $m_search = strtolower(trim(($rec['receipt_no'] ?? '') . ' ' . ($rec['shop_no'] ?? '') . ' ' . ($rec['shop_name'] ?? '') . ' ' . ($rec['shopkeeper_name'] ?? '') . ' ' . ($rec['month_from'] ?? '') . ' ' . ($rec['month_to'] ?? '')));
-                                ?>
-                                    <tr class="monthly-received-row" data-search="<?php echo htmlspecialchars($m_search, ENT_QUOTES, 'UTF-8'); ?>">
-                                        <?php if($can_rents_edit): ?>
-                                        <td class="no-print"><input type="checkbox" name="ids[]" value="<?php echo $rec['id']; ?>" class="row-checkbox"></td>
-                                        <?php endif; ?>
-                                        <td class="fw-semibold"><?php echo htmlspecialchars($rec['receipt_no']); ?></td>
-                                        <td><?php echo date('d-m-Y', strtotime($rec['receipt_date'])); ?></td>
-                                        <td class="fw-bold"><?php echo htmlspecialchars($rec['shop_no']); ?></td>
-                                        <td><?php echo htmlspecialchars($rec['shop_name']); ?></td>
-                                        <td><?php echo htmlspecialchars($rec['shopkeeper_name']); ?></td>
-                                        <td>
-                                            <?php 
-                                            echo htmlspecialchars($rec['month_from']); 
-                                            if(!empty($rec['month_to'])) echo " تا " . htmlspecialchars($rec['month_to']);
-                                            ?>
-                                        </td>
-                                        <td class="table-success fw-bold"><?php echo number_format($rec['amount_received']); ?></td>
-                                        <td class="no-print">
-                                            <div class="d-flex gap-1 justify-content-center flex-nowrap">
-                                                <button type="button" onclick="tanzeemPrintUrl('print_rent_receipt.php?id=<?php echo $rec['id']; ?>', this, event)" class="btn btn-sm btn-primary" title="فوری A4 رسید پرنٹ (Print A4 Receipt)"><i class="fas fa-print"></i></button>
-                                                <a href="print_rent_receipt.php?id=<?php echo $rec['id']; ?>" class="btn btn-sm btn-info" title="دیکھیں (Preview)"><i class="fas fa-eye"></i></a>
-                                                <?php if($can_rents_edit): ?>
-                                                <a href="edit_rent_receipt.php?id=<?php echo $rec['id']; ?>" class="btn btn-sm btn-warning" title="Edit"><i class="fas fa-edit"></i></a>
-                                                <?php endif; ?>
-                                                <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
-                                                <a href="delete_rent_receipt.php?id=<?php echo $rec['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('کیا آپ واقعی یہ رسید ڈیلیٹ کرنا چاہتے ہیں؟');" title="Delete"><i class="fas fa-trash"></i></a>
-                                                <?php endif; ?>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <?php endforeach; ?>
-                                <tr class="table-dark" id="monthlyReceivedTotalRow" style="font-size:17px;">
+        <div class="rd-panel-body p-0">
+            <div class="tab-content" id="monthlySubTabContent">
+                <!-- Received Receipts View -->
+                <div class="tab-pane fade <?php echo $subtab === 'received' ? 'show active' : ''; ?>" id="received-view" role="tabpanel">
+                    <form id="batchActionForm" method="POST" action="batch_delete_rent_receipts.php">
+                    <div class="table-responsive">
+                        <table class="table rd-table text-center align-middle mb-0" id="monthlyReceivedTable" dir="rtl">
+                            <thead>
+                                <tr>
                                     <?php if($can_rents_edit): ?>
-                                    <td class="no-print"></td>
+                                    <th class="no-print" style="width:38px;"><input type="checkbox" id="selectAll" class="form-check-input"></th>
                                     <?php endif; ?>
-                                    <td colspan="6" style="text-align:left;">کل وصولی (Total Received):</td>
-                                    <td colspan="2" style="text-align:right;"><?php echo number_format($total_monthly_received); ?> روپے</td>
+                                    <th>رسید نمبر</th>
+                                    <th>تاریخ</th>
+                                    <th>دکان نمبر</th>
+                                    <th>دکان کا نام</th>
+                                    <th>دکاندار</th>
+                                    <th>مہینہ (Month)</th>
+                                    <th>وصول شدہ رقم</th>
+                                    <th class="no-print">ایکشن</th>
                                 </tr>
-                                <tr id="monthlyReceivedNoMatch" style="display:none;">
-                                    <td colspan="<?php echo $table_colspan; ?>" class="text-muted fw-bold py-3">تلاش کے مطابق کوئی رسید نہیں ملی۔</td>
-                                </tr>
-                            <?php else: ?>
-                                <tr>
-                                    <td colspan="<?php echo $table_colspan; ?>">کوئی ریکارڈ موجود نہیں - <?php echo htmlspecialchars($selected_month_urdu); ?></td>
-                                </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
-                </div>
-                </form>
-            </div>
-
-            <!-- Unpaid View -->
-            <div class="tab-pane fade <?php echo $subtab === 'unpaid' ? 'show active' : ''; ?>" id="unpaid-view" role="tabpanel">
-                <div class="table-responsive">
-                    <table class="table table-bordered table-sm text-center align-middle mb-0" id="monthlyUnpaidTable" dir="rtl">
-                        <thead class="table-dark">
-                            <tr>
-                                <th>شمار</th>
-                                <th>دکان نمبر</th>
-                                <th>دکان کا نام</th>
-                                <th>دکاندار</th>
-                                <th>ماہانہ کرایہ (Rent)</th>
-                                <th>فون نمبر</th>
-                                <th class="no-print">ایکشن</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php if (count($unpaid_renters) > 0): ?>
-                                <?php $k = 1; foreach ($unpaid_renters as $r): 
-                                    $renter_id = $r['id'];
-                                    $latest_bal = isset($latest_receipts_by_renter[$renter_id]) ? $latest_receipts_by_renter[$renter_id]['remaining_balance'] : 0;
-                                    $u_search = strtolower(trim(($r['shop_no'] ?? '') . ' ' . ($r['shop_name'] ?? '') . ' ' . ($r['shopkeeper_name'] ?? '') . ' ' . ($r['phone'] ?? '')));
-                                ?>
-                                    <tr class="monthly-unpaid-row" data-search="<?php echo htmlspecialchars($u_search, ENT_QUOTES, 'UTF-8'); ?>">
-                                        <td><?php echo $k++; ?></td>
-                                        <td class="fw-bold"><?php echo htmlspecialchars($r['shop_no']); ?></td>
-                                        <td><?php echo htmlspecialchars($r['shop_name']); ?></td>
-                                        <td><?php echo htmlspecialchars($r['shopkeeper_name']); ?></td>
-                                        <td class="table-warning fw-bold text-danger"><?php echo number_format($r['monthly_rent']); ?></td>
-                                        <td><?php echo htmlspecialchars($r['phone']); ?></td>
-                                        <td class="no-print">
-                                            <a href="generate_rent_receipt.php?renter_id=<?php echo $r['id']; ?>&month_from=<?php echo urlencode($selected_month); ?>&arrears=<?php echo $latest_bal; ?>" class="btn btn-sm btn-success"><i class="fas fa-plus me-1"></i> رسید بنائیں</a>
-                                        </td>
+                            </thead>
+                            <tbody>
+                                <?php if (count($monthly_records) > 0): ?>
+                                    <?php foreach ($monthly_records as $rec):
+                                        $m_search = strtolower(trim(($rec['receipt_no'] ?? '') . ' ' . ($rec['shop_no'] ?? '') . ' ' . ($rec['shop_name'] ?? '') . ' ' . ($rec['shopkeeper_name'] ?? '') . ' ' . ($rec['month_from'] ?? '') . ' ' . ($rec['month_to'] ?? '')));
+                                    ?>
+                                        <tr class="monthly-received-row" data-search="<?php echo htmlspecialchars($m_search, ENT_QUOTES, 'UTF-8'); ?>">
+                                            <?php if($can_rents_edit): ?>
+                                            <td class="no-print"><input type="checkbox" name="ids[]" value="<?php echo $rec['id']; ?>" class="row-checkbox form-check-input"></td>
+                                            <?php endif; ?>
+                                            <td><span class="rd-receipt-pill">#<?php echo htmlspecialchars($rec['receipt_no']); ?></span></td>
+                                            <td class="text-muted small"><?php echo date('d-m-Y', strtotime($rec['receipt_date'])); ?></td>
+                                            <td><span class="rd-shop-pill"><?php echo htmlspecialchars($rec['shop_no']); ?></span></td>
+                                            <td><?php echo htmlspecialchars($rec['shop_name']); ?></td>
+                                            <td class="fw-semibold"><?php echo htmlspecialchars($rec['shopkeeper_name']); ?></td>
+                                            <td>
+                                                <?php 
+                                                echo htmlspecialchars($rec['month_from']); 
+                                                if(!empty($rec['month_to'])) echo " تا " . htmlspecialchars($rec['month_to']);
+                                                ?>
+                                            </td>
+                                            <td><span class="rd-amt-success">Rs <?php echo number_format($rec['amount_received']); ?></span></td>
+                                            <td class="no-print">
+                                                <div class="d-flex gap-1 justify-content-center flex-nowrap">
+                                                    <button type="button" onclick="tanzeemPrintUrl('print_rent_receipt.php?id=<?php echo $rec['id']; ?>', this, event)" class="btn btn-sm btn-primary rd-icon-btn" title="فوری A4 رسید پرنٹ"><i class="fas fa-print"></i></button>
+                                                    <a href="print_rent_receipt.php?id=<?php echo $rec['id']; ?>" class="btn btn-sm btn-outline-info rd-icon-btn" title="دیکھیں (Preview)"><i class="fas fa-eye"></i></a>
+                                                    <?php if($can_rents_edit): ?>
+                                                    <a href="edit_rent_receipt.php?id=<?php echo $rec['id']; ?>" class="btn btn-sm btn-outline-warning rd-icon-btn" title="ترمیم (Edit)"><i class="fas fa-edit"></i></a>
+                                                    <?php endif; ?>
+                                                    <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+                                                    <a href="delete_rent_receipt.php?id=<?php echo $rec['id']; ?>" class="btn btn-sm btn-outline-danger rd-icon-btn" onclick="return confirm('کیا آپ واقعی یہ رسید ڈیلیٹ کرنا چاہتے ہیں؟');" title="ڈیلیٹ (Delete)"><i class="fas fa-trash"></i></a>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    <tr class="rd-grand-row" id="monthlyReceivedTotalRow">
+                                        <?php if($can_rents_edit): ?>
+                                        <td class="no-print"></td>
+                                        <?php endif; ?>
+                                        <td colspan="6" style="text-align:left;">کل وصولی (Total Received):</td>
+                                        <td colspan="2" style="text-align:right; font-size:1.05rem;">Rs <?php echo number_format($total_monthly_received); ?> روپے</td>
                                     </tr>
-                                <?php endforeach; ?>
-                                <tr id="monthlyUnpaidNoMatch" style="display:none;">
-                                    <td colspan="7" class="text-muted fw-bold py-3">تلاش کے مطابق کوئی غیر وصول شدہ دکاندار نہیں ملا۔</td>
-                                </tr>
-                            <?php else: ?>
+                                    <tr id="monthlyReceivedNoMatch" style="display:none;">
+                                        <td colspan="<?php echo $table_colspan; ?>" class="text-muted fw-bold py-4">تلاش کے مطابق کوئی رسید نہیں ملی۔</td>
+                                    </tr>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="<?php echo $table_colspan; ?>" class="text-muted fw-bold py-4">کوئی ریکارڈ موجود نہیں - <?php echo htmlspecialchars($selected_month_urdu); ?></td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    </form>
+                </div>
+
+                <!-- Unpaid View -->
+                <div class="tab-pane fade <?php echo $subtab === 'unpaid' ? 'show active' : ''; ?>" id="unpaid-view" role="tabpanel">
+                    <div class="table-responsive">
+                        <table class="table rd-table text-center align-middle mb-0" id="monthlyUnpaidTable" dir="rtl">
+                            <thead>
                                 <tr>
-                                    <td colspan="7" class="text-success fw-bold">ماشاء اللہ! تمام دکانداروں نے اس مہینے کا کرایہ ادا کر دیا ہے۔ (All Paid!)</td>
+                                    <th>شمار</th>
+                                    <th>دکان نمبر</th>
+                                    <th>دکان کا نام</th>
+                                    <th>دکاندار</th>
+                                    <th>ماہانہ کرایہ</th>
+                                    <th>فون نمبر</th>
+                                    <th class="no-print">ایکشن</th>
                                 </tr>
-                            <?php endif; ?>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                <?php if (count($unpaid_renters) > 0): ?>
+                                    <?php $k = 1; foreach ($unpaid_renters as $r): 
+                                        $renter_id = $r['id'];
+                                        $latest_bal = isset($latest_receipts_by_renter[$renter_id]) ? $latest_receipts_by_renter[$renter_id]['remaining_balance'] : 0;
+                                        $u_search = strtolower(trim(($r['shop_no'] ?? '') . ' ' . ($r['shop_name'] ?? '') . ' ' . ($r['shopkeeper_name'] ?? '') . ' ' . ($r['phone'] ?? '')));
+                                    ?>
+                                        <tr class="monthly-unpaid-row" data-search="<?php echo htmlspecialchars($u_search, ENT_QUOTES, 'UTF-8'); ?>">
+                                            <td class="text-muted fw-bold"><?php echo $k++; ?></td>
+                                            <td><span class="rd-shop-pill"><?php echo htmlspecialchars($r['shop_no']); ?></span></td>
+                                            <td><?php echo htmlspecialchars($r['shop_name']); ?></td>
+                                            <td class="fw-semibold"><?php echo htmlspecialchars($r['shopkeeper_name']); ?></td>
+                                            <td><span class="rd-amt-danger">Rs <?php echo number_format($r['monthly_rent']); ?></span></td>
+                                            <td><?php echo htmlspecialchars($r['phone']); ?></td>
+                                            <td class="no-print">
+                                                <a href="generate_rent_receipt.php?renter_id=<?php echo $r['id']; ?>&month_from=<?php echo urlencode($selected_month); ?>&arrears=<?php echo $latest_bal; ?>" class="btn btn-sm btn-success rounded-pill px-3"><i class="fas fa-plus"></i> رسید بنائیں</a>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                    <tr id="monthlyUnpaidNoMatch" style="display:none;">
+                                        <td colspan="7" class="text-muted fw-bold py-4">تلاش کے مطابق کوئی غیر وصول شدہ دکاندار نہیں ملا۔</td>
+                                    </tr>
+                                <?php else: ?>
+                                    <tr>
+                                        <td colspan="7" class="text-success fw-bold py-4">ماشاء اللہ! تمام دکانداروں نے اس مہینے کا کرایہ ادا کر دیا ہے۔ (All Paid!)</td>
+                                    </tr>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -740,43 +832,34 @@ foreach ($all_renters as $renter) {
 
     <?php elseif ($tab == 'yearly'): ?>
     <!-- === YEARLY DETAILS TAB === -->
-    
-    <!-- Easy-Access Filter Card -->
-    <div class="card border-0 shadow-sm p-3 mb-4 no-print rents-filter-box" dir="rtl">
-        <form method="GET" action="rents_detail.php" class="row align-items-end g-2 tanzeem-filter-row">
-            <input type="hidden" name="tab" value="yearly">
-            <div class="col-6 col-md-2">
-                <label class="form-label fw-bold"><i class="fas fa-calendar me-1 text-primary"></i> سال (Year):</label>
-                <select name="year" class="form-select" onchange="this.form.submit()">
-                    <?php for($yr = date('Y') + 1; $yr >= 2024; $yr--): ?>
-                        <option value="<?php echo $yr; ?>" <?php echo (string)$selected_year === (string)$yr ? 'selected' : ''; ?>>
-                            <?php echo $yr; ?>
-                        </option>
-                    <?php endfor; ?>
-                </select>
+
+    <!-- Yearly Executive KPI Strip -->
+    <div class="rd-kpi-grid rd-kpi-3 mb-4 no-print">
+        <div class="rd-kpi-card theme-grand">
+            <div class="rd-kpi-label">
+                <span>کل سالانہ وصولی (<?php echo htmlspecialchars($selected_year); ?>)</span>
+                <i class="fas fa-coins text-warning"></i>
             </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label fw-bold"><i class="fas fa-filter text-success me-1"></i> ادائیگی اسٹیٹس:</label>
-                <select id="yearlyStatusFilter" class="form-select" onchange="filterYearlyMatrix()">
-                    <option value="all">تمام دکانات (All)</option>
-                    <option value="has_unpaid">بقایا مہینے والی دکانیں (Has Unpaid)</option>
-                    <option value="all_paid">مکمل ادا شدہ (All 12 Months Paid)</option>
-                </select>
+            <div class="rd-kpi-value">Rs <?php echo number_format($total_selected_year_received); ?></div>
+            <div class="rd-kpi-sub">Total Collected in <?php echo htmlspecialchars($selected_year); ?></div>
+        </div>
+
+        <div class="rd-kpi-card theme-blue">
+            <div class="rd-kpi-label">
+                <span>فعال دکانیں (Active Shops)</span>
+                <i class="fas fa-store text-primary"></i>
             </div>
-            <div class="col-12 col-md-3">
-                <label class="form-label fw-bold"><i class="fas fa-search text-primary me-1"></i> فوری تلاش (Shop / Owner):</label>
-                <input type="text" id="yearlySearchInput" class="form-control" placeholder="دکان نمبر یا دکاندار..." oninput="filterYearlyMatrix()">
+            <div class="rd-kpi-value"><?php echo count($all_renters); ?></div>
+            <div class="rd-kpi-sub">Active Shopkeepers in Grid</div>
+        </div>
+
+        <div class="rd-kpi-card theme-emerald">
+            <div class="rd-kpi-label">
+                <span>ماہانہ متوقع ٹارگٹ (Monthly Target)</span>
+                <i class="fas fa-calendar-check text-success"></i>
             </div>
-            <div class="col-12 col-md-4 d-flex flex-wrap gap-2">
-                <button type="submit" class="btn btn-success flex-fill"><i class="fas fa-filter me-1"></i> فلٹر</button>
-                <a href="rents_detail.php?tab=yearly" class="btn btn-outline-secondary flex-fill"><i class="fas fa-undo me-1"></i> صاف</a>
-                <button type="button" onclick="tanzeemRefreshRents(this)" class="btn btn-outline-primary flex-fill"><i class="fas fa-sync-alt me-1"></i> ریفریش</button>
-                <button type="button" onclick="tanzeemPrintCurrentPage()" class="btn btn-primary flex-fill"><i class="fas fa-print me-1"></i> پرنٹ A4</button>
-            </div>
-        </form>
-        <div class="mt-2 pt-2 border-top text-muted small d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <span><i class="fas fa-info-circle text-primary me-1"></i> پرنٹ سائز: <strong>Normal A4 Landscape (297mm × 210mm)</strong> — تمام 12 مہینے خودکار صفحے پر فٹ ہوں گے۔</span>
-            <span class="fw-bold text-dark" id="yearlyMatchedBadge"></span>
+            <div class="rd-kpi-value">Rs <?php echo number_format($total_expected_monthly); ?></div>
+            <div class="rd-kpi-sub">Normal A4 Landscape Print Ready</div>
         </div>
     </div>
 
@@ -805,10 +888,22 @@ foreach ($all_renters as $renter) {
         </div>
     </div>
 
-    <!-- Matrix Table Card Container -->
-    <div class="card border-0 shadow-sm p-3 p-md-4 yearly-table-card">
-        <div class="table-responsive">
-            <table class="table table-bordered table-sm text-center align-middle matrix-table" id="yearlyMatrixTable" dir="rtl">
+    <!-- Matrix Table Panel -->
+    <div class="rd-panel-card yearly-table-card">
+        <div class="rd-panel-header theme-emerald flex-wrap gap-2 no-print">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fas fa-th"></i>
+                <span>سالانہ 12 ماہ وصولی گرڈ — <?php echo htmlspecialchars($selected_year); ?></span>
+                <span class="badge bg-white text-dark fw-bold px-2 py-1" id="yearlyMatchedBadge"></span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 small">
+                <span class="badge bg-success bg-opacity-25 text-white border border-light border-opacity-50"><i class="fas fa-check-circle"></i> ادا شدہ (کلک کر کے A4 رسید دیکھیں)</span>
+                <span class="badge bg-danger bg-opacity-25 text-white border border-light border-opacity-50">— غیر ادا شدہ</span>
+            </div>
+        </div>
+        <div class="rd-panel-body p-0">
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm text-center align-middle matrix-table mb-0" id="yearlyMatrixTable" dir="rtl">
                 <colgroup>
                     <col class="col-shop-no">
                     <col class="col-renter">
@@ -904,9 +999,7 @@ foreach ($all_renters as $renter) {
                     <tr class="table-dark fw-bold grand-total-row" style="font-size:15px;">
                         <td colspan="15" class="text-start">مجموعی سالانہ وصولی (Grand Total Received):</td>
                         <td class="col-total"><?php echo number_format($grand_total_rent_received_year); ?> روپے</td>
-                    </tr>
-                </tbody>
-            </table>
+            </div>
         </div>
     </div>
 
@@ -927,289 +1020,409 @@ foreach ($all_renters as $renter) {
     <?php endif; ?>
 
 </div>
+</div><!-- /rents-page -->
 
 <style>
     /* Keep global Outfit-first font stack so numbers remain large & legible alongside Urdu Nastaliq */
     body {
         font-family: 'Outfit', 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Segoe UI', sans-serif;
     }
-    
-    /* Clean numeric font for prices, tables, forms, and stat figures */
-    .value, .stat-card .value, .table td, .table th, .form-control, .form-select, .btn {
-        font-family: 'Outfit', 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Segoe UI', sans-serif;
+
+    .rents-page {
+        max-width: 1320px;
+        margin: 0 auto 36px auto;
     }
 
-    /* Page Title styling */
-    .section-title {
-        color: #1e293b;
-        font-size: 1.75rem;
-        font-weight: 700;
+    .rd-title-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+        flex-shrink: 0;
     }
 
-    /* Action Buttons hover effects */
-    .btn {
+    .rents-page .section-title {
+        color: #0f172a;
+        font-size: 1.45rem;
+        font-weight: 800;
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .rents-page .btn {
         border-radius: 8px;
         font-weight: 600;
-        transition: all 0.2s ease-in-out;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 6px;
-    }
-    .btn:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        transition: all 0.16s ease;
     }
 
-    /* Search Filters Styling */
-    .rents-filter-box {
-        background-color: #f8fafc;
-        border: 1px solid #cbd5e1 !important;
-        border-radius: 12px !important;
-    }
-    .rents-filter-box label {
-        color: #334155;
-        font-size: 0.88rem;
-        margin-bottom: 5px;
-    }
-    .rents-filter-box .form-select, .rents-filter-box .form-control {
+    /* Unified Command Card (Tabs + Filter Strip) */
+    .rd-command-card {
+        background: #ffffff;
         border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        padding: 8px 12px;
-        font-size: 0.94rem;
-        color: #1e293b;
-        background-color: #ffffff;
-    }
-    .rents-filter-box .form-select:focus, .rents-filter-box .form-control:focus {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-        outline: none;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
     }
 
-    /* Navigation Tabs */
-    .nav.nav-tabs.rents-main-tabs {
-        border-bottom: 2px solid #cbd5e1;
-        margin-bottom: 20px;
-        gap: 6px;
-        flex-wrap: wrap;
+    .rd-tabs-bar {
+        padding: 12px 16px;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
     }
-    .nav.nav-tabs.rents-main-tabs .nav-item .nav-link {
-        border: 1px solid transparent;
-        color: #475569;
-        font-weight: 600;
-        font-size: 0.96rem;
-        padding: 10px 16px;
-        border-radius: 10px 10px 0 0;
-        transition: all 0.2s ease-in-out;
-        position: relative;
-        display: inline-flex;
+
+    .rd-tab-switcher {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        background: #f1f5f9;
+        padding: 5px;
+        border-radius: 12px;
+    }
+
+    .rd-tab-btn {
+        display: flex;
         align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border-radius: 9px;
+        text-decoration: none;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.94rem;
+        transition: all 0.18s ease;
+        white-space: nowrap;
+    }
+
+    .rd-tab-btn:hover {
+        color: #065f46;
+        background: rgba(255, 255, 255, 0.65);
+    }
+
+    .rd-tab-btn.active {
+        background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(5, 150, 105, 0.28);
+    }
+
+    .rd-tab-count {
+        background: rgba(15, 23, 42, 0.1);
+        color: #334155;
+        font-size: 0.75rem;
+        padding: 1px 8px;
+        border-radius: 999px;
+        font-weight: 700;
+    }
+
+    .rd-tab-btn.active .rd-tab-count {
+        background: rgba(255, 255, 255, 0.24);
+        color: #ffffff;
+    }
+
+    .rd-filter-bar {
+        padding: 12px 16px 14px;
+        background: #f8fafc;
+    }
+
+    .rd-filter-grid {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+    }
+
+    .rd-field label {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 4px;
+        display: block;
+    }
+
+    .rd-field .form-select,
+    .rd-field .form-control {
+        height: 38px;
+        font-size: 0.9rem;
+        border-radius: 8px;
+        border-color: #cbd5e1;
+    }
+
+    .rd-field-xs { flex: 0 0 110px; }
+    .rd-field-sm { flex: 0 0 165px; }
+    .rd-field-grow { flex: 1 1 240px; min-width: 210px; }
+    .rd-field-actions {
+        display: flex;
         gap: 6px;
+        align-items: center;
+        flex-wrap: nowrap;
     }
-    .nav.nav-tabs.rents-main-tabs .nav-item .nav-link:hover {
-        color: #1d4ed8;
-        background-color: #f1f5f9;
+    .rd-field-actions .btn {
+        height: 38px;
+        padding: 0 12px;
+        white-space: nowrap;
     }
-    .nav.nav-tabs.rents-main-tabs .nav-item .nav-link.active {
-        color: #1d4ed8 !important;
-        background-color: #ffffff;
-        border-color: #cbd5e1 #cbd5e1 #ffffff;
+
+    /* Executive KPI Grid (Modeled after add_collection.php) */
+    .rd-kpi-grid {
+        display: grid;
+        gap: 14px;
     }
-    .nav.nav-tabs.rents-main-tabs .nav-item .nav-link.active::after {
-        content: '';
-        position: absolute;
-        bottom: -2px;
-        left: 0;
-        width: 100%;
-        height: 3px;
-        background-color: #2563eb;
-        border-radius: 3px;
+    .rd-kpi-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .rd-kpi-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .rd-kpi-card {
+        border-radius: 14px;
+        padding: 16px 18px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .rd-kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .rd-kpi-card.theme-blue    { border-right: 4px solid #2563eb; background: #eff6ff; border-color: #bfdbfe; }
+    .rd-kpi-card.theme-emerald { border-right: 4px solid #059669; background: #ecfdf5; border-color: #a7f3d0; }
+    .rd-kpi-card.theme-rose    { border-right: 4px solid #dc2626; background: #fef2f2; border-color: #fecaca; }
+    .rd-kpi-card.theme-grand {
+        border: none;
+        background: linear-gradient(135deg, #0f172a 0%, #065f46 100%);
+        color: #ffffff;
+        box-shadow: 0 8px 22px rgba(6, 95, 70, 0.25);
+    }
+
+    .rd-kpi-label {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .theme-grand .rd-kpi-label { color: #cbd5e1; }
+
+    .rd-kpi-value {
+        font-family: 'Outfit', sans-serif;
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+    .theme-grand .rd-kpi-value { color: #fde047; }
+
+    .rd-kpi-sub {
+        font-size: 0.78rem;
+        color: #64748b;
+        margin-top: 4px;
+    }
+    .theme-grand .rd-kpi-sub { color: #d1fae5; }
+
+    /* Panel Cards */
+    .rd-panel-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    .rd-panel-header {
+        padding: 13px 18px;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .rd-panel-header.theme-emerald { background: linear-gradient(135deg, #065f46 0%, #059669 100%); }
+    .rd-panel-header.theme-rose    { background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%); }
+    .rd-panel-header.theme-slate   { background: #f8fafc; color: #0f172a; border-bottom: 1px solid #cbd5e1; }
+
+    /* Monthly Sub-Tab Pills */
+    .rd-sub-pills {
+        background: #e2e8f0;
+        padding: 4px;
+        border-radius: 10px;
+        gap: 4px;
+    }
+    .rd-sub-pills .nav-link {
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.88rem;
+        padding: 7px 14px;
+        color: #475569;
+    }
+    .rd-sub-pills .nav-link.active {
+        background: #065f46 !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(6, 95, 70, 0.25);
+    }
+
+    /* Clean Modern Data Tables */
+    .rd-table thead th {
+        background: #0f172a !important;
+        color: #f8fafc !important;
+        font-weight: 600;
+        font-size: 0.86rem;
+        padding: 11px 10px !important;
+        border-color: #1e293b !important;
+        white-space: nowrap;
+    }
+    .rd-table tbody td {
+        padding: 10px 8px !important;
+        border-color: #e2e8f0 !important;
+        font-size: 0.9rem;
+    }
+    .rd-table tbody tr:hover {
+        background-color: #f8fafc !important;
+    }
+
+    .rd-grand-row td {
+        background: #ecfdf5 !important;
+        color: #064e3b !important;
+        font-weight: 800;
+        border-top: 2px solid #059669 !important;
+    }
+
+    /* Pills & Badges inside Tables */
+    .rd-shop-pill {
+        display: inline-block;
+        background: #e0f2fe;
+        color: #075985;
+        font-weight: 700;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 0.84rem;
+    }
+    .rd-receipt-pill {
+        display: inline-block;
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.82rem;
+    }
+    .rd-amt-success {
+        display: inline-block;
+        background: #dcfce7;
+        color: #166534;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+    }
+    .rd-amt-danger {
+        display: inline-block;
+        background: #fee2e2;
+        color: #991b1b;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+    }
+    .rd-icon-btn {
+        width: 30px;
+        height: 30px;
+        padding: 0 !important;
+        border-radius: 7px !important;
+    }
+
+    /* Responsive Adjustments for Screen Breakpoints */
+    @media screen and (max-width: 991.98px) {
+        .rd-kpi-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .rd-kpi-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .rd-kpi-3 .rd-kpi-card:first-child { grid-column: 1 / -1; }
+    }
+
+    @media screen and (max-width: 767.98px) {
+        .rd-tabs-bar { padding: 10px; }
+        .rd-filter-bar { padding: 10px; }
+        .rd-field-xs, .rd-field-sm, .rd-field-grow { flex: 1 1 calc(50% - 6px); min-width: 140px; }
+        .rd-field-grow { flex: 1 1 100%; }
+        .rd-field-actions { flex: 1 1 100%; }
+        .rd-field-actions .btn { flex: 1 1 auto; }
     }
 
     @media screen and (max-width: 575.98px) {
-        .nav.nav-tabs.rents-main-tabs {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 4px;
-            border-bottom: none;
-            background: #e2e8f0;
-            padding: 4px;
-            border-radius: 10px;
+        .rd-tab-switcher { gap: 4px; padding: 4px; }
+        .rd-tab-btn { flex-direction: column; padding: 8px 4px; font-size: 0.78rem; gap: 3px; text-align: center; }
+        .rd-kpi-4, .rd-kpi-3 { grid-template-columns: 1fr; gap: 10px; }
+        .rd-kpi-value { font-size: 1.35rem; }
+    }
+
+    /* Matrix Table Screen Styling + Sticky Shop Columns on Scroll */
+    @media screen and (min-width: 576px) {
+        .matrix-table th.col-shop-no,
+        .matrix-table td.col-shop-no {
+            position: sticky;
+            right: 0;
+            z-index: 3;
+            background-color: #ffffff !important;
+            min-width: 68px;
         }
-        .nav.nav-tabs.rents-main-tabs .nav-item .nav-link {
-            width: 100%;
-            justify-content: center;
-            text-align: center;
-            padding: 8px 6px;
-            font-size: 0.8rem;
-            border-radius: 8px;
-            flex-direction: column;
-            gap: 2px;
+        .matrix-table thead th.col-shop-no {
+            background-color: #0f172a !important;
+            z-index: 4;
         }
-        .nav.nav-tabs.rents-main-tabs .nav-item .nav-link.active {
-            border-color: transparent;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        .matrix-table th.col-renter,
+        .matrix-table td.col-renter {
+            position: sticky;
+            right: 68px;
+            z-index: 3;
+            background-color: #ffffff !important;
+            min-width: 165px;
+            box-shadow: -3px 0 8px rgba(15, 23, 42, 0.06);
         }
-        .nav.nav-tabs.rents-main-tabs .nav-item .nav-link.active::after {
-            display: none;
+        .matrix-table thead th.col-renter {
+            background-color: #0f172a !important;
+            z-index: 4;
         }
     }
 
-    /* Sub-tab pills for Received vs Unpaid */
-    .nav.nav-pills {
-        background-color: #f1f5f9;
-        padding: 6px;
-        border-radius: 10px;
-        display: inline-flex;
-        gap: 5px;
-    }
-    .nav.nav-pills .nav-item .nav-link {
-        border-radius: 8px;
-        font-weight: 600;
-        font-size: 0.9rem;
-        padding: 8px 16px;
-        color: #64748b;
-        transition: all 0.2s ease-in-out;
-    }
-    .nav.nav-pills .nav-item .nav-link.active {
-        background-color: #ffffff;
-        color: #0f172a !important;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
-    }
-
-    /* Stats Cards (Summary Tab) */
-    .rents-stats-card {
-        border-radius: 16px !important;
-        border: none !important;
-        overflow: hidden;
-        position: relative;
-        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out !important;
-    }
-    .rents-stats-card:hover {
-        transform: translateY(-4px) !important;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
-    }
-    .rents-stats-card .card-body {
-        padding: 24px;
-    }
-    .rents-stats-card h6 {
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 8px;
-    }
-    .rents-stats-card h3 {
-        font-size: 1.8rem;
-        font-weight: 700;
-    }
-    .rents-stats-icon {
-        opacity: 0.15;
-        font-size: 2.8rem;
-    }
-
-    /* Inner card layouts (Summary Breakdown / Arrears) */
-    .inner-section-card {
-        background-color: #ffffff;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 14px !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02) !important;
-        margin-bottom: 0 !important;
-    }
-    .inner-section-card:hover {
-        transform: none !important;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02) !important;
-    }
-    .inner-section-title {
-        font-size: 1.15rem;
-        font-weight: 700;
-        color: #1e293b;
-        border-bottom: 1px solid #f1f5f9;
-        padding-bottom: 12px;
-        margin-bottom: 16px;
-    }
-
-    /* Modern Tables Styling */
-    .table {
-        margin-bottom: 0;
-        vertical-align: middle;
-    }
-    .table thead.table-dark th {
-        background-color: #0f172a !important;
-        color: #f8fafc !important;
-        font-weight: 600;
-        font-size: 0.9rem;
-        padding: 12px 10px;
-        border: none;
-    }
-    .table tbody tr {
-        transition: background-color 0.15s ease-in-out;
-    }
-    .table tbody tr:hover {
-        background-color: #f8fafc !important;
-    }
-    .table tbody td {
-        padding: 10px 8px;
-        color: #334155;
-        font-size: 0.9rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    .table-bordered th, .table-bordered td {
-        border: 1px solid #e2e8f0 !important;
-    }
-
-    /* Status Badges */
-    .status-badge {
-        padding: 5px 12px;
-        border-radius: 50px;
-        font-size: 0.8rem;
-        font-weight: 600;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-    .status-badge-success {
-        background-color: #d1e7dd;
-        color: #0f5132;
-    }
-    .status-badge-danger {
-        background-color: #f8d7da;
-        color: #842029;
-    }
-
-    /* Matrix Table Specific Styling */
     .matrix-table {
         border-collapse: separate !important;
         border-spacing: 0 !important;
-        border-radius: 12px;
-        overflow: hidden;
-        border: 1px solid #e2e8f0 !important;
     }
-    .matrix-table th {
-        border: none !important;
-        border-bottom: 2px solid #cbd5e1 !important;
+    .matrix-table thead th {
+        background-color: #0f172a !important;
+        color: #f8fafc !important;
+        font-size: 0.84rem;
+        padding: 10px 8px !important;
+        white-space: nowrap;
     }
     .matrix-table td {
-        border: 1px solid #f1f5f9 !important;
-        border-bottom: 1px solid #e2e8f0 !important;
-        font-size: 0.85rem;
+        border: 1px solid #e2e8f0 !important;
+        font-size: 0.84rem;
+        padding: 8px 6px !important;
     }
     .matrix-cell-paid {
         background-color: #f0fdf4 !important;
-        border: 1px solid #bbf7d0 !important;
     }
     .matrix-cell-paid a {
         color: #15803d !important;
         font-weight: 700;
-        font-size: 0.85rem;
-        transition: color 0.15s ease;
-    }
-    .matrix-cell-paid a:hover {
-        color: #166534 !important;
+        font-size: 0.82rem;
     }
     .matrix-cell-unpaid {
-        background-color: #fef2f2 !important;
-        border: 1px solid #fecaca !important;
-        color: #b91c1c !important;
+        background-color: #fff5f5 !important;
+        color: #dc2626 !important;
         font-weight: 600;
     }
 
@@ -1501,6 +1714,10 @@ document.addEventListener('DOMContentLoaded', function () {
             var st = btn.dataset.subtab || 'received';
             var inp = document.getElementById('monthlySubtabInput');
             if (inp) inp.value = st;
+            var batchBar = document.getElementById('monthlyBatchActionsBar');
+            if (batchBar) {
+                batchBar.style.setProperty('display', st === 'received' ? 'flex' : 'none', st === 'received' ? '' : 'important');
+            }
             try {
                 var u = new URL(window.location.href);
                 u.searchParams.set('subtab', st);
