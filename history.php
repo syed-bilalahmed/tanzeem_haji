@@ -48,16 +48,32 @@ if (isset($_POST['year'])) {
         $se->execute([$m, $y]);
         $exp = $se->fetch(PDO::FETCH_ASSOC);
         
-        // Check count of actual entries
-        $chk_inc = $pdo->prepare("SELECT COUNT(*) FROM incomes WHERE MONTH(income_date) = ? AND YEAR(income_date) = ?");
+        // Check count of actual non-carry-over entries + manual summary rows
+        $chk_inc = $pdo->prepare("SELECT
+            SUM(CASE WHEN COALESCE(category,'') NOT IN ('Carry Over','Manual Summary','Manual Fresh Summary') THEN 1 ELSE 0 END) as item_cnt,
+            COUNT(*) as all_cnt
+            FROM incomes WHERE MONTH(income_date) = ? AND YEAR(income_date) = ?");
         $chk_inc->execute([$m, $y]);
-        $inc_cnt = $chk_inc->fetchColumn();
+        $inc_counts = $chk_inc->fetch(PDO::FETCH_ASSOC);
+        $inc_cnt = (int)($inc_counts['all_cnt'] ?? 0);
+        $inc_item_cnt = (int)($inc_counts['item_cnt'] ?? 0);
 
-        $chk_exp = $pdo->prepare("SELECT COUNT(*) FROM expenses WHERE MONTH(expense_date) = ? AND YEAR(expense_date) = ?");
+        $chk_exp = $pdo->prepare("SELECT
+            SUM(CASE WHEN COALESCE(category,'') NOT IN ('Carry Over','Manual Summary','Manual Fresh Summary') THEN 1 ELSE 0 END) as item_cnt,
+            COUNT(*) as all_cnt
+            FROM expenses WHERE MONTH(expense_date) = ? AND YEAR(expense_date) = ?");
         $chk_exp->execute([$m, $y]);
-        $exp_cnt = $chk_exp->fetchColumn();
+        $exp_counts = $chk_exp->fetch(PDO::FETCH_ASSOC);
+        $exp_cnt = (int)($exp_counts['all_cnt'] ?? 0);
+        $exp_item_cnt = (int)($exp_counts['item_cnt'] ?? 0);
 
         $has_records = ($inc_cnt > 0 || $exp_cnt > 0);
+        $entry_info = '';
+        if ($inc_item_cnt > 0 || $exp_item_cnt > 0) {
+            $entry_info = $inc_item_cnt . ' آمدن / ' . $exp_item_cnt . ' خرچہ';
+        } elseif ($has_records) {
+            $entry_info = 'خلاصہ ریکارڈ (Summary)';
+        }
         
         $m_cash = ($inc['cash'] ?? 0) - ($exp['cash'] ?? 0);
         $m_dargah = ($inc['dargah'] ?? 0) - ($exp['dargah'] ?? 0);
@@ -86,7 +102,8 @@ if (isset($_POST['year'])) {
             'm' => $m_padded,
             'y' => $y,
             'raw_m' => $m,
-            'has_records' => $has_records
+            'has_records' => $has_records,
+            'entry_info' => $entry_info
         ];
     }
     
@@ -313,17 +330,32 @@ include 'header.php';
     <div class="card p-3 mb-4 shadow-sm border-0" dir="rtl">
         <!-- Toolbar: Year Selection & Live Table Search -->
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 bg-light p-2 rounded border">
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center flex-wrap gap-2">
                 <label class="fw-bold text-dark small text-nowrap"><i class="fas fa-calendar-alt text-primary me-1"></i> سال منتخب کریں:</label>
+                <?php
+                $hist_default_year = (int)date('Y');
+                try {
+                    $latest_y = $pdo->query("SELECT MAX(y) FROM (
+                        SELECT YEAR(income_date) as y FROM incomes WHERE COALESCE(category,'') != 'Carry Over'
+                        UNION
+                        SELECT YEAR(expense_date) as y FROM expenses
+                    ) yrs WHERE y >= 2024")->fetchColumn();
+                    if ($latest_y) $hist_default_year = (int)$latest_y;
+                } catch (Exception $e) {}
+                ?>
                 <select class="form-select form-select-sm fw-bold w-auto" id="yearSelect" onchange="loadHistory(this.value)" style="min-width: 100px;">
                     <?php 
-                    $current_year = date('Y');
                     foreach(tanzeem_get_available_years($pdo) as $y): ?>
-                        <option value="<?php echo $y; ?>" <?php echo $y == $current_year ? 'selected' : ''; ?>>
+                        <option value="<?php echo $y; ?>" <?php echo $y == $hist_default_year ? 'selected' : ''; ?>>
                             <?php echo $y; ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <div class="btn-group btn-group-sm" role="group">
+                    <?php foreach([2024, 2025, 2026, 2027] as $qy): ?>
+                    <button type="button" class="btn <?php echo $qy == $hist_default_year ? 'btn-primary' : 'btn-outline-primary'; ?> hist-quick-yr" data-yr="<?php echo $qy; ?>" onclick="loadHistory(<?php echo $qy; ?>)"><?php echo $qy; ?></button>
+                    <?php endforeach; ?>
+                </div>
                 <span class="badge bg-secondary small px-2 py-1">ریکارڈز: <span id="recordCountBadge">12</span></span>
             </div>
 
@@ -380,13 +412,11 @@ include 'header.php';
 </div>
 
 <script>
-let currentSelectedYear = '<?php echo date('Y'); ?>';
+let currentSelectedYear = '<?php echo $hist_default_year; ?>';
 let rawHistoryData = [];
 
 document.addEventListener('DOMContentLoaded', function() {
-    const currentYear = new Date().getFullYear();
-    const defaultYear = (currentYear < 2024) ? 2024 : currentYear; 
-    
+    const defaultYear = currentSelectedYear || 2026;
     const yearSelect = document.getElementById('yearSelect');
     if(yearSelect) {
         let optionExists = Array.from(yearSelect.options).some(opt => opt.value == defaultYear);
@@ -402,6 +432,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function loadHistory(year) {
     currentSelectedYear = year;
+    document.querySelectorAll('.hist-quick-yr').forEach(function (b) {
+        if (b.dataset.yr == String(year)) {
+            b.classList.remove('btn-outline-primary');
+            b.classList.add('btn-primary');
+        } else {
+            b.classList.remove('btn-primary');
+            b.classList.add('btn-outline-primary');
+        }
+    });
     const yearSelect = document.getElementById('yearSelect');
     if (yearSelect && yearSelect.value != year) {
         yearSelect.value = year;
@@ -490,7 +529,7 @@ function renderTableRows(data) {
         
         tr.innerHTML = `
             <td class="text-muted fw-bold">${index + 1}</td>
-            <td class="fw-bold text-dark">${row.m_label}</td>
+            <td class="fw-bold text-dark">${row.m_label}${row.entry_info ? `<div class="small text-muted fw-normal" style="font-size:0.75rem;">${row.entry_info}</div>` : ''}</td>
             <td class="num-cell ${row.cash_cls}">${row.cash}</td>
             <td class="num-cell ${row.dargah_cls}">${row.dargah}</td>
             <td class="num-cell ${row.qabristan_cls}">${row.qabristan}</td>

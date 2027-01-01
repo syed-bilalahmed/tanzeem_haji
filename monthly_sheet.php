@@ -742,7 +742,50 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                                 <?php endif; ?>
                             </td>
                         </tr>
-                        <?php $inc_idx++; endforeach; ?>
+                        <?php $inc_idx++; endforeach;
+                        // Fallback mirror row for legacy/summary-only months (e.g. 2024 & Jan-Nov 2025) so screen & print show actual totals
+                        $itemized_fresh_total = $fresh_inc['cash'] + $fresh_inc['dargah'] + $fresh_inc['qabristan'] + $fresh_inc['masjid'] + $fresh_inc['urs'];
+                        $man_fresh_disp = [
+                            'cash' => (float)($manual_fresh_inc['amount'] ?? 0),
+                            'dargah' => (float)($manual_fresh_inc['dargah_fund'] ?? 0),
+                            'qabristan' => (float)($manual_fresh_inc['qabristan_fund'] ?? 0),
+                            'masjid' => (float)($manual_fresh_inc['masjid_fund'] ?? 0),
+                            'urs' => (float)($manual_fresh_inc['urs_fund'] ?? 0),
+                        ];
+                        $man_fresh_sum = array_sum($man_fresh_disp);
+                        if ($man_fresh_sum <= 0 && !empty($manual_inc)) {
+                            $man_fresh_disp = [
+                                'cash' => max(0.0, (float)($manual_inc['amount'] ?? 0) - $carry_inc['cash']),
+                                'dargah' => max(0.0, (float)($manual_inc['dargah_fund'] ?? 0) - $carry_inc['dargah']),
+                                'qabristan' => max(0.0, (float)($manual_inc['qabristan_fund'] ?? 0) - $carry_inc['qabristan']),
+                                'masjid' => max(0.0, (float)($manual_inc['masjid_fund'] ?? 0) - $carry_inc['masjid']),
+                                'urs' => max(0.0, (float)($manual_inc['urs_fund'] ?? 0) - $carry_inc['urs']),
+                            ];
+                            $man_fresh_sum = array_sum($man_fresh_disp);
+                        }
+                        $disp_fresh_inc = ($itemized_fresh_total == 0 && $man_fresh_sum > 0) ? $man_fresh_disp : $fresh_inc;
+                        $disp_sum_inc = ($itemized_fresh_total == 0 && $man_fresh_sum > 0)
+                            ? [
+                                'cash' => $disp_fresh_inc['cash'] + $carry_inc['cash'],
+                                'dargah' => $disp_fresh_inc['dargah'] + $carry_inc['dargah'],
+                                'qabristan' => $disp_fresh_inc['qabristan'] + $carry_inc['qabristan'],
+                                'masjid' => $disp_fresh_inc['masjid'] + $carry_inc['masjid'],
+                                'urs' => $disp_fresh_inc['urs'] + $carry_inc['urs'],
+                            ]
+                            : $sum_inc;
+                        if ($itemized_fresh_total == 0 && $man_fresh_sum > 0):
+                        ?>
+                        <tr class="table-info manual-summary-mirror text-center" style="background-color: #e8f5e9 !important; font-weight: bold;">
+                            <td>01/<?php echo str_pad($month, 2, '0', STR_PAD_LEFT); ?>/<?php echo $year; ?></td>
+                            <td class="text-end px-2 text-success" style="text-align:right !important;">ماہانہ خالص آمدن خلاصہ (Saved Monthly Summary)</td>
+                            <td class="text-success"><?php echo $disp_fresh_inc['cash'] > 0 ? number_format($disp_fresh_inc['cash']) : '-'; ?></td>
+                            <td class="text-success"><?php echo $disp_fresh_inc['dargah'] > 0 ? number_format($disp_fresh_inc['dargah']) : '-'; ?></td>
+                            <td class="text-success"><?php echo $disp_fresh_inc['qabristan'] > 0 ? number_format($disp_fresh_inc['qabristan']) : '-'; ?></td>
+                            <td class="text-success"><?php echo $disp_fresh_inc['masjid'] > 0 ? number_format($disp_fresh_inc['masjid']) : '-'; ?></td>
+                            <td class="text-success"><?php echo $disp_fresh_inc['urs'] > 0 ? number_format($disp_fresh_inc['urs']) : '-'; ?></td>
+                            <td class="no-print text-center"><span class="badge bg-success-subtle text-success border border-success">خلاصہ</span></td>
+                        </tr>
+                        <?php endif; ?>
                     </tbody>
                     <tfoot>
                         <tr class="no-print"><td colspan="8">
@@ -753,20 +796,20 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                         </td></tr>
                         <tr class="text-center" style="background-color: #e8f5e9; font-weight: bold; color: #2e7d32;">
                             <td colspan="2">خالص آمدن اس ماہ (Fresh Income)</td>
-                            <td id="fresh_inc_cash"><?php echo number_format($fresh_inc['cash']); ?></td>
-                            <td id="fresh_inc_dargah"><?php echo number_format($fresh_inc['dargah']); ?></td>
-                            <td id="fresh_inc_qabristan"><?php echo number_format($fresh_inc['qabristan']); ?></td>
-                            <td id="fresh_inc_masjid"><?php echo number_format($fresh_inc['masjid']); ?></td>
-                            <td id="fresh_inc_urs"><?php echo number_format($fresh_inc['urs']); ?></td>
+                            <td id="fresh_inc_cash"><?php echo number_format($disp_fresh_inc['cash']); ?></td>
+                            <td id="fresh_inc_dargah"><?php echo number_format($disp_fresh_inc['dargah']); ?></td>
+                            <td id="fresh_inc_qabristan"><?php echo number_format($disp_fresh_inc['qabristan']); ?></td>
+                            <td id="fresh_inc_masjid"><?php echo number_format($disp_fresh_inc['masjid']); ?></td>
+                            <td id="fresh_inc_urs"><?php echo number_format($disp_fresh_inc['urs']); ?></td>
                             <td class="no-print"></td>
                         </tr>
                         <tr class="total-row text-center">
                             <td colspan="2">کل آمدن مع سابقہ بقایا (Total Income incl. Carry Over)</td>
-                            <td id="tot_inc_cash"><?php echo number_format($sum_inc['cash']); ?></td>
-                            <td id="tot_inc_dargah"><?php echo number_format($sum_inc['dargah']); ?></td>
-                            <td id="tot_inc_qabristan"><?php echo number_format($sum_inc['qabristan']); ?></td>
-                            <td id="tot_inc_masjid"><?php echo number_format($sum_inc['masjid']); ?></td>
-                            <td id="tot_inc_urs"><?php echo number_format($sum_inc['urs']); ?></td>
+                            <td id="tot_inc_cash"><?php echo number_format($disp_sum_inc['cash']); ?></td>
+                            <td id="tot_inc_dargah"><?php echo number_format($disp_sum_inc['dargah']); ?></td>
+                            <td id="tot_inc_qabristan"><?php echo number_format($disp_sum_inc['qabristan']); ?></td>
+                            <td id="tot_inc_masjid"><?php echo number_format($disp_sum_inc['masjid']); ?></td>
+                            <td id="tot_inc_urs"><?php echo number_format($disp_sum_inc['urs']); ?></td>
                             <td class="no-print"></td>
                         </tr>
                     </tfoot>
@@ -829,7 +872,30 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                             <?php endif; ?>
                         </td>
                     </tr>
-                    <?php $exp_idx++; endforeach; ?>
+                    <?php $exp_idx++; endforeach;
+                    $itemized_exp_total = $sum_exp['cash'] + $sum_exp['dargah'] + $sum_exp['qabristan'] + $sum_exp['masjid'] + $sum_exp['urs'];
+                    $man_exp_disp = [
+                        'cash' => (float)($manual_exp['amount'] ?? 0),
+                        'dargah' => (float)($manual_exp['dargah_fund'] ?? 0),
+                        'qabristan' => (float)($manual_exp['qabristan_fund'] ?? 0),
+                        'masjid' => (float)($manual_exp['masjid_fund'] ?? 0),
+                        'urs' => (float)($manual_exp['urs_fund'] ?? 0),
+                    ];
+                    $man_exp_sum = array_sum($man_exp_disp);
+                    $disp_sum_exp = ($itemized_exp_total == 0 && $man_exp_sum > 0) ? $man_exp_disp : $sum_exp;
+                    if ($itemized_exp_total == 0 && $man_exp_sum > 0):
+                    ?>
+                    <tr class="table-danger manual-summary-mirror text-center" style="background-color: #ffebee !important; font-weight: bold;">
+                        <td>01/<?php echo str_pad($month, 2, '0', STR_PAD_LEFT); ?>/<?php echo $year; ?></td>
+                        <td class="text-end px-2 text-danger" style="text-align:right !important;">ماہانہ اخراجات خلاصہ (Saved Monthly Expense Summary)</td>
+                        <td class="text-danger"><?php echo $disp_sum_exp['cash'] > 0 ? number_format($disp_sum_exp['cash']) : '-'; ?></td>
+                        <td class="text-danger"><?php echo $disp_sum_exp['dargah'] > 0 ? number_format($disp_sum_exp['dargah']) : '-'; ?></td>
+                        <td class="text-danger"><?php echo $disp_sum_exp['qabristan'] > 0 ? number_format($disp_sum_exp['qabristan']) : '-'; ?></td>
+                        <td class="text-danger"><?php echo $disp_sum_exp['masjid'] > 0 ? number_format($disp_sum_exp['masjid']) : '-'; ?></td>
+                        <td class="text-danger"><?php echo $disp_sum_exp['urs'] > 0 ? number_format($disp_sum_exp['urs']) : '-'; ?></td>
+                        <td class="no-print text-center"><span class="badge bg-danger-subtle text-danger border border-danger">خلاصہ</span></td>
+                    </tr>
+                    <?php endif; ?>
                 </tbody>
                 <tfoot>
                     <tr class="no-print"><td colspan="8">
@@ -840,11 +906,11 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                     </td></tr>
                     <tr class="total-row text-center" style="color:#d32f2f;">
                         <td colspan="2">ٹوٹل اخراجات</td>
-                        <td id="tot_exp_cash"><?php echo number_format($sum_exp['cash']); ?></td>
-                        <td id="tot_exp_dargah"><?php echo number_format($sum_exp['dargah']); ?></td>
-                        <td id="tot_exp_qabristan"><?php echo number_format($sum_exp['qabristan']); ?></td>
-                        <td id="tot_exp_masjid"><?php echo number_format($sum_exp['masjid']); ?></td>
-                        <td id="tot_exp_urs"><?php echo number_format($sum_exp['urs']); ?></td>
+                        <td id="tot_exp_cash"><?php echo number_format($disp_sum_exp['cash']); ?></td>
+                        <td id="tot_exp_dargah"><?php echo number_format($disp_sum_exp['dargah']); ?></td>
+                        <td id="tot_exp_qabristan"><?php echo number_format($disp_sum_exp['qabristan']); ?></td>
+                        <td id="tot_exp_masjid"><?php echo number_format($disp_sum_exp['masjid']); ?></td>
+                        <td id="tot_exp_urs"><?php echo number_format($disp_sum_exp['urs']); ?></td>
                         <td class="no-print"></td>
                     </tr>
                 </tfoot>
@@ -1107,9 +1173,13 @@ const curDate = "<?php echo "$year-$month-01"; ?>";
 
         for(let k in auto_inc) {
             const eff_fresh = (man_fresh_inc[k] > 0) ? man_fresh_inc[k] : fresh_inc[k];
+            const eff_tot_inc = (man_inc[k] > 0) ? man_inc[k] : (eff_fresh + carry_inc[k]);
+            const total_exp = (man_exp[k] > 0) ? man_exp[k] : auto_exp[k];
 
-            // Update Fresh Income displays in real-time
-            if(document.getElementById('fresh_inc_'+k)) document.getElementById('fresh_inc_'+k).innerText = fresh_inc[k].toLocaleString();
+            // Update Fresh Income displays in real-time (preserve manual summary mirror if no itemized fresh income rows)
+            if(document.getElementById('fresh_inc_'+k)) {
+                document.getElementById('fresh_inc_'+k).innerText = (fresh_inc[k] > 0 ? fresh_inc[k] : eff_fresh).toLocaleString();
+            }
             
             const s_fresh_input = document.getElementById('summary_fresh_inc_'+k);
             if (s_fresh_input && s_fresh_input.tagName === 'INPUT' && !s_fresh_input.value) {
@@ -1120,12 +1190,12 @@ const curDate = "<?php echo "$year-$month-01"; ?>";
             if(document.getElementById('summary_carry_inc_'+k)) document.getElementById('summary_carry_inc_'+k).innerText = carry_inc[k].toLocaleString();
 
             // Update Auto Field displays (e.g. tot_inc_cash) in footer of main tables
-            if(document.getElementById('tot_inc_'+k)) document.getElementById('tot_inc_'+k).innerText = auto_inc[k].toLocaleString();
-            if(document.getElementById('tot_exp_'+k)) document.getElementById('tot_exp_'+k).innerText = auto_exp[k].toLocaleString();
-            
-            // Calculate Totals using Hybrid Logic: Manual Fresh Income overrides Auto Fresh Income
-            const eff_tot_inc = (man_inc[k] > 0) ? man_inc[k] : (eff_fresh + carry_inc[k]);
-            const total_exp = (man_exp[k] > 0) ? man_exp[k] : auto_exp[k];
+            if(document.getElementById('tot_inc_'+k)) {
+                document.getElementById('tot_inc_'+k).innerText = (fresh_inc[k] > 0 ? auto_inc[k] : eff_tot_inc).toLocaleString();
+            }
+            if(document.getElementById('tot_exp_'+k)) {
+                document.getElementById('tot_exp_'+k).innerText = (auto_exp[k] > 0 ? auto_exp[k] : total_exp).toLocaleString();
+            }
 
             // Update Fresh Net Balance (Fresh Income - Expenses)
             const fn_el = document.getElementById('summary_fresh_net_' + k);
