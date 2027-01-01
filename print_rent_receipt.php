@@ -85,12 +85,13 @@ function renderReceipt($type, $receipt, $formatted_date) {
 <html lang="ur" dir="rtl">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>کرایہ رسید #<?php echo $receipt['id']; ?></title>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="print_helper.js?v=1"></script>
     <style>
         body {
-            font-family: 'Noto Nastaliq Urdu', serif;
+            font-family: 'Outfit', 'Noto Nastaliq Urdu', serif;
             margin: 0;
             padding: 0;
             background: #e9ecef;
@@ -98,24 +99,25 @@ function renderReceipt($type, $receipt, $formatted_date) {
         }
         .a4-page {
             width: 210mm;
-            height: 296mm;
+            min-height: 296mm;
             background: white;
             margin: 10mm auto;
-            padding: 5mm 10mm; 
+            padding: 8mm 10mm; 
             box-sizing: border-box;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            box-shadow: 0 0 12px rgba(0,0,0,0.12);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
         .receipt-section {
-            height: 48%;
+            height: 46%;
             box-sizing: border-box;
             position: relative;
             background: #fff;
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
+            justify-content: space-between;
+            padding: 4mm 0;
         }
         .cut-line {
             height: 0;
@@ -200,9 +202,9 @@ function renderReceipt($type, $receipt, $formatted_date) {
         .signatures {
             display: flex;
             justify-content: space-between;
-            margin-top: 42px; /* Slightly lowered */
-            padding-top: 8px; 
-            padding-bottom: 5px; 
+            margin-top: auto;
+            padding-top: 24px; 
+            padding-bottom: 4px; 
         }
         .sig-box {
             text-align: center;
@@ -217,11 +219,33 @@ function renderReceipt($type, $receipt, $formatted_date) {
             color: #000;
             font-weight: bold;
         }
+
+        @media screen and (max-width: 820px) {
+            .a4-page {
+                width: calc(100% - 16px);
+                min-height: auto;
+                height: auto;
+                margin: 10px auto 20px;
+                padding: 14px;
+                gap: 20px;
+            }
+            .receipt-section {
+                height: auto;
+                padding: 10px 0;
+            }
+            .signatures {
+                margin-top: 28px;
+                gap: 16px;
+            }
+            .sig-box {
+                width: 44%;
+            }
+        }
         
         @media print {
             @page {
-                size: A4;
-                margin: 5mm 6mm;
+                size: A4 portrait;
+                margin: 6mm 8mm;
             }
 
             body { 
@@ -232,13 +256,14 @@ function renderReceipt($type, $receipt, $formatted_date) {
                 print-color-adjust: exact; 
             }
             .a4-page { 
-                margin: 0; 
-                padding: 2mm 3mm;
+                margin: 0 auto; 
+                padding: 3mm 4mm;
                 box-shadow: none; 
                 width: 100%;
-                height: 280mm;
+                max-width: 194mm;
+                height: 274mm;
                 min-height: 0;
-                max-height: 284mm;
+                max-height: 278mm;
                 overflow: hidden;
                 box-sizing: border-box;
                 display: flex;
@@ -250,20 +275,22 @@ function renderReceipt($type, $receipt, $formatted_date) {
                 page-break-after: avoid !important;
             }
             .receipt-section {
-                flex: 0 0 48%;
-                height: 48%;
-                min-height: 48%;
+                flex: 0 0 124mm;
+                height: 124mm;
+                min-height: 124mm;
+                max-height: 128mm;
                 overflow: hidden;
                 display: flex;
                 flex-direction: column;
-                justify-content: flex-start;
+                justify-content: space-between;
+                padding: 2mm 0;
             }
             .cut-line {
-                margin: 0;
+                margin: 2mm 0;
             }
             .receipt-header {
-                margin-top: 8px;
-                margin-bottom: 10px;
+                margin-top: 4px;
+                margin-bottom: 8px;
                 padding-bottom: 4px;
             }
             .receipt-meta {
@@ -273,11 +300,11 @@ function renderReceipt($type, $receipt, $formatted_date) {
                 margin: 4px 0 8px 0;
             }
             .receipt-paragraph {
-                line-height: 2.2;
+                line-height: 2.15;
             }
             .signatures {
-                margin-top: 40px !important; /* Slightly lowered */
-                padding-top: 6px;
+                margin-top: auto !important;
+                padding-top: 12px;
                 padding-bottom: 4px;
             }
             .no-print { display: none !important; }
@@ -285,19 +312,23 @@ function renderReceipt($type, $receipt, $formatted_date) {
         
         .print-controls {
             text-align: center;
-            padding: 15px;
+            padding: 12px;
             background: #fff;
             border-bottom: 1px solid #ddd;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
         }
         .btn {
-            padding: 10px 20px;
-            font-size: 16px;
+            padding: 9px 18px;
+            font-size: 15px;
             cursor: pointer;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
             color: white;
-            font-family: 'Noto Nastaliq Urdu', serif;
+            font-family: 'Outfit', 'Noto Nastaliq Urdu', serif;
         }
         .btn-print { background: #0d6efd; }
         .btn-print:hover { background: #0b5ed7; }
