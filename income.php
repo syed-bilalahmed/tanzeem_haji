@@ -47,6 +47,9 @@ foreach ($monthly_ledgers as $l) {
             <h3 class="mb-0">آمدن (Income / Amdan) - ماہانہ گوشوارہ جات (Monthly Ledgers)</h3>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <?php if (has_permission('ledger_edit')): ?>
+            <a href="ai_income_scan.php" class="btn btn-primary btn-sm"><i class="fas fa-camera-retro me-1"></i> AI رجسٹر اسکین (AI Scan)</a>
+            <?php endif; ?>
             <button type="button" onclick="tanzeemPrintUrl('print_all_incomes.php', this, event)" class="btn btn-outline-dark btn-sm"><i class="fas fa-print"></i> مکمل آمدن پرنٹ</button>
             <a href="monthly_sheet.php" class="btn btn-success"><i class="fas fa-plus-circle"></i> نیا گوشوارہ (New Ledger)</a>
         </div>

@@ -47,6 +47,9 @@ foreach ($monthly_ledgers as $l) {
             <h3 class="mb-0">اخراجات ریکارڈز - گوشوارہ جات (Expense Records - Ledgers)</h3>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <?php if (has_permission('ledger_edit')): ?>
+            <a href="ai_income_scan.php?type=expense" class="btn btn-primary btn-sm"><i class="fas fa-camera-retro me-1"></i> AI رجسٹر اسکین (AI Scan)</a>
+            <?php endif; ?>
             <button type="button" onclick="tanzeemPrintUrl('print_all_expenses.php', this, event)" class="btn btn-outline-dark btn-sm"><i class="fas fa-print"></i> تمام اخراجات پرنٹ</button>
             <a href="monthly_expense.php" class="btn btn-success"><i class="fas fa-plus-circle"></i> نیا گوشوارہ (New Ledger)</a>
         </div>

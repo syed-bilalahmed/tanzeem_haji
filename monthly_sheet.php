@@ -745,7 +745,12 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                         <?php $inc_idx++; endforeach; ?>
                     </tbody>
                     <tfoot>
-                        <tr class="no-print"><td colspan="8"><button type="button" class="btn btn-sm btn-outline-success" onclick="addRow('income')">+ آمدن درج کریں</button></td></tr>
+                        <tr class="no-print"><td colspan="8">
+                            <button type="button" class="btn btn-sm btn-outline-success" onclick="addRow('income')">+ آمدن درج کریں</button>
+                            <?php if (has_permission('ledger_edit')): ?>
+                            <a href="ai_income_scan.php?type=income&month=<?php echo $month; ?>&year=<?php echo $year; ?>" class="btn btn-sm btn-outline-primary ms-2"><i class="fas fa-camera-retro me-1"></i> AI رجسٹر تصویر سے اندراج</a>
+                            <?php endif; ?>
+                        </td></tr>
                         <tr class="text-center" style="background-color: #e8f5e9; font-weight: bold; color: #2e7d32;">
                             <td colspan="2">خالص آمدن اس ماہ (Fresh Income)</td>
                             <td id="fresh_inc_cash"><?php echo number_format($fresh_inc['cash']); ?></td>
@@ -827,7 +832,12 @@ $sum_exp = ['cash'=>0,'dargah'=>0,'qabristan'=>0,'masjid'=>0,'urs'=>0];
                     <?php $exp_idx++; endforeach; ?>
                 </tbody>
                 <tfoot>
-                    <tr class="no-print"><td colspan="8"><button type="button" class="btn btn-sm btn-outline-danger" onclick="addRow('expense')">+ خرچہ درج کریں</button></td></tr>
+                    <tr class="no-print"><td colspan="8">
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="addRow('expense')">+ خرچہ درج کریں</button>
+                        <?php if (has_permission('ledger_edit')): ?>
+                        <a href="ai_income_scan.php?type=expense&month=<?php echo $month; ?>&year=<?php echo $year; ?>" class="btn btn-sm btn-outline-primary ms-2"><i class="fas fa-camera-retro me-1"></i> AI رجسٹر تصویر سے اندراج</a>
+                        <?php endif; ?>
+                    </td></tr>
                     <tr class="total-row text-center" style="color:#d32f2f;">
                         <td colspan="2">ٹوٹل اخراجات</td>
                         <td id="tot_exp_cash"><?php echo number_format($sum_exp['cash']); ?></td>

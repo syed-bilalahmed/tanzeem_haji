@@ -62,6 +62,9 @@ foreach ($year_summary['months'] as $month_summary) {
     <div class="d-flex flex-wrap gap-2">
         <a href="add_collection.php" class="btn btn-outline-success btn-sm"><i class="fas fa-plus-circle me-1"></i> نیا چندہ (Add Collection)</a>
         <a href="monthly_sheet.php" class="btn btn-outline-primary btn-sm"><i class="fas fa-calendar-plus me-1"></i> نیا کھاتہ (New Sheet)</a>
+        <?php if(has_permission('ledger_edit')): ?>
+        <a href="ai_income_scan.php" class="btn btn-outline-success btn-sm"><i class="fas fa-camera-retro me-1"></i> AI رجسٹر اسکین (AI Scan)</a>
+        <?php endif; ?>
         <a href="generate_rent_receipts_batch.php" class="btn btn-outline-info btn-sm"><i class="fas fa-receipt me-1"></i> کرایہ رسیدیں (Batch Rent)</a>
         <a href="year_report.php?year=<?php echo $year; ?>" class="btn btn-outline-secondary btn-sm"><i class="fas fa-file-invoice me-1"></i> سالانہ رپورٹ (Yearly Report)</a>
         <a href="details.php" class="btn btn-outline-warning text-dark btn-sm"><i class="fas fa-book me-1"></i> رہنمائی (Documentation)</a>

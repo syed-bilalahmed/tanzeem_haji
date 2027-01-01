@@ -87,6 +87,9 @@
                     </div>
                     <div class="nav-children">
                         <a href="monthly_sheet.php" class="nav-sub"><i class="fas fa-calendar-alt"></i> ماہانہ کھاتہ (Monthly Sheet)</a>
+                        <?php if(has_permission('ledger_edit')): ?>
+                        <a href="ai_income_scan.php" class="nav-sub"><i class="fas fa-camera-retro"></i> AI رجسٹر اسکین (AI Scan)</a>
+                        <?php endif; ?>
                         <a href="history.php" class="nav-sub"><i class="fas fa-history"></i> ماہانہ ریکارڈ (History)</a>
                     </div>
                 </div>

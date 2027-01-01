@@ -2,6 +2,7 @@
 include 'config.php';
 include 'header.php';
 require_role('admin');
+require_once __DIR__ . '/ai_scanner_helper.php';
 
 $success = '';
 $error = '';
@@ -30,6 +31,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         foreach ($settings as $key => $value) {
             $stmt->execute([$key, $value]);
         }
+        if (!empty($_POST['clear_gemini_api_key'])) {
+            tanzeem_ai_save_db_key($pdo, '');
+        } elseif (!empty($_POST['gemini_api_key']) && trim((string)$_POST['gemini_api_key']) !== '') {
+            tanzeem_ai_save_db_key($pdo, trim((string)$_POST['gemini_api_key']));
+        }
         $success = "سیٹنگز کامیابی سے محفوظ ہو گئیں۔";
     } catch (PDOException $e) {
         $error = "خرابی: " . $e->getMessage();
@@ -42,6 +48,7 @@ $stmt = $pdo->query("SELECT * FROM settings");
 while ($row = $stmt->fetch()) {
     $details[$row['setting_key']] = $row['setting_value'];
 }
+$ai_key_status = tanzeem_ai_key_status($pdo);
 ?>
 
 <div class="row justify-content-center">
@@ -128,6 +135,28 @@ while ($row = $stmt->fetch()) {
                         <div class="col-md-6 mb-3 text-end">
                             <label class="form-label fw-bold">ای میل (Email)</label>
                             <input type="email" name="contact_email" class="form-control text-end" value="<?php echo $details['contact_email'] ?? ''; ?>" dir="ltr">
+                        </div>
+                    </div>
+
+                    <!-- AI Register Scanner Key -->
+                    <div class="p-3 mb-3 rounded border bg-light" dir="rtl">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <label class="form-label fw-bold mb-0"><i class="fas fa-magic text-success me-1"></i> AI رجسٹر اسکینر — Google Gemini API Key (اختیاری)</label>
+                            <span class="badge <?php echo $ai_key_status['configured'] ? 'bg-success' : 'bg-secondary'; ?>">
+                                <?php echo $ai_key_status['configured']
+                                    ? ($ai_key_status['source'] === 'env' ? 'Environment Variable سے فعال' : 'سیٹنگز میں محفوظ (' . htmlspecialchars($ai_key_status['masked'], ENT_QUOTES, 'UTF-8') . ')')
+                                    : 'ابھی سیٹ نہیں'; ?>
+                            </span>
+                        </div>
+                        <input type="password" name="gemini_api_key" class="form-control" dir="ltr" placeholder="نئی Gemini API Key درج کریں (خالی چھوڑنے پر پرانی محفوظ رہے گی)" autocomplete="new-password">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                            <small class="text-muted">مفت Key یہاں سے حاصل کریں: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></small>
+                            <?php if ($ai_key_status['source'] === 'db'): ?>
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="clear_gemini_api_key" value="1" id="clear_gemini_key_cb">
+                                    <label class="form-check-label small text-danger" for="clear_gemini_key_cb">محفوظ شدہ API Key حذف کریں</label>
+                                </div>
+                            <?php endif; ?>
                         </div>
                     </div>
 
